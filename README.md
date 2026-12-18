@@ -1,6 +1,6 @@
 # NewsFlow — Plateforme d'actualités haute performance (MongoDB & Redis)
 
-Projet universitaire NoSQL démontrant l'apport conjoint de **MongoDB** (modélisation documentaire, indexation composée/textuelle, pipelines d'agrégation) et **Redis** (cache *cache-aside*, compteurs de vues `INCR`, classements horaires UTC via *Sorted Sets*), validé par des tests de charge **k6**.
+Projet universitaire NoSQL démontrant l'apport conjoint de **MongoDB** (modélisation documentaire, indexation composée/textuelle, pipelines d'agrégation) et **Redis** (cache *cache-aside*, compteurs de vues `INCR`, classements horaires UTC via *Sorted Sets*), avec des tests de charge **k6** prévus en phase 10.
 
 ---
 
@@ -91,13 +91,23 @@ Projet universitaire NoSQL démontrant l'apport conjoint de **MongoDB** (modéli
 
 Le backend charge automatiquement la configuration depuis `.env` (via `spring.config.import`) et se connecte à MongoDB Docker sur le port `27018`.
 
+Le générateur lit le mot de passe initial dans `ADMIN_DEFAULT_PASSWORD`. Définir cette variable dans `.env` avant toute première génération. Pour une installation déjà alimentée, conserver les données existantes.
+
 1. **Démarrer le backend** :
    ```powershell
    cd backend
    .\mvnw.cmd spring-boot:run
    ```
 
+   Exemples de lecture après démarrage ou redémarrage du serveur
+   - [Articles du plus ancien au plus récent](http://localhost:8080/api/articles?sort=publishedAt,asc)
+   - [Recherche par pertinence](http://localhost:8080/api/articles/search?q=France)
+   - [Recherche par date](http://localhost:8080/api/articles/search?q=France&sort=publishedAt,desc)
+
+   La pagination commence à 0 et renvoie 12 éléments par défaut, avec un maximum de 50.
+
 2. **Exécuter les tests unitaires et d'intégration** (sur la base isolée `newsflow_test`, sans modifier `newsflow`) :
+   Les scénarios d’intégration suppriment et recréent la base de test. Réserver `newsflow_test` aux tests sur MongoDB Docker (port hôte 27018).
    ```powershell
    cd backend
    .\mvnw.cmd test

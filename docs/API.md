@@ -35,8 +35,10 @@ Documentation interactive Swagger / OpenAPI : `http://localhost:8080/swagger-ui.
 | `GET` | `/api/articles/id/{id}` | Récupération d'un article publié par ObjectId | `newsflow:article:id:{id}` (TTL 600s) |
 | `GET` | `/api/articles/category/{slug}` | Articles publiés d'une rubrique (`page`, `size`) | `newsflow:category:{slug}:page:{page}:size:{size}` (TTL 120s) |
 | `GET` | `/api/articles/tag/{slug}` | Articles publiés associés à un tag (`page`, `size`) | Non (ou TTL court) |
-| `GET` | `/api/articles/search` | Recherche plein texte (`q`, `category`, `tag`, `page`, `size`) via index `$text` MongoDB | Non |
+| `GET` | `/api/articles/search` | Recherche plein texte (`q`, `category`, `tag`, `page`, `size`, `sort`) via index `$text` MongoDB | Non |
 | `GET` | `/api/articles/{id}/related` | Top 4 articles publiés partageant le plus de tags communs | `newsflow:related:{id}` (TTL 300s) |
+
+Le paramètre `sort` accepte `publishedAt,asc` et `publishedAt,desc` pour la liste et la recherche. Le tri par défaut est antéchronologique. Avec un texte `q` non vide, la recherche trie par pertinence décroissante (`textScore,desc`) par défaut. Un tri inconnu ou un tri par pertinence sans texte renvoie HTTP 400.
 
 ### 2.2 Commentaires
 | Méthode | Endpoint | Description | Contraintes |

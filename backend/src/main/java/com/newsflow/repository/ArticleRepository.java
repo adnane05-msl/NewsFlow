@@ -21,6 +21,8 @@ public interface ArticleRepository extends MongoRepository<Article, ObjectId>, A
 
     boolean existsBySlug(String slug);
 
+    Page<Article> findByStatus(ArticleStatus status, Pageable pageable);
+
     Page<Article> findByStatusOrderByPublishedAtDesc(ArticleStatus status, Pageable pageable);
 
     Page<Article> findByStatusAndCategoryIdOrderByPublishedAtDesc(ArticleStatus status, ObjectId categoryId, Pageable pageable);

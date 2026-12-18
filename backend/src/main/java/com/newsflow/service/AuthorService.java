@@ -33,7 +33,7 @@ public class AuthorService {
     }
 
     public PagedResponse<AuthorDto> listAuthors(int page, int size) {
-        int clampedSize = Math.min(Math.max(size, 1), 100);
+        int clampedSize = Math.min(Math.max(size, 1), 50);
         Page<AuthorDto> result = authorRepository
                 .findAllByOrderByNameAsc(PageRequest.of(Math.max(page, 0), clampedSize))
                 .map(referenceMapper::toDto);

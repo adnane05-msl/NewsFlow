@@ -29,9 +29,10 @@ public class ArticleController {
     @Operation(summary = "Lister les articles publiés avec pagination")
     public PagedResponse<ArticleSummaryDto> listPublished(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size
+            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(defaultValue = "publishedAt,desc") String sort
     ) {
-        return articleService.getPublishedArticles(page, size);
+        return articleService.getPublishedArticles(page, size, sort);
     }
 
     @GetMapping("/search")
@@ -41,9 +42,10 @@ public class ArticleController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String tag,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size
+            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) String sort
     ) {
-        return articleService.searchPublishedArticles(q, category, tag, page, size);
+        return articleService.searchPublishedArticles(q, category, tag, page, size, sort);
     }
 
     @GetMapping("/category/{slug}")

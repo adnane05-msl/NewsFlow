@@ -35,7 +35,7 @@ public class AdminCommentController {
     public PagedResponse<CommentDto> list(
             @RequestParam(required = false) CommentStatus status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "12") int size
     ) {
         return commentService.listAdminComments(status, page, size);
     }

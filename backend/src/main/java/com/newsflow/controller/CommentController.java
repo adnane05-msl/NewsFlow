@@ -33,7 +33,7 @@ public class CommentController {
     public PagedResponse<CommentDto> listApproved(
             @PathVariable String articleId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "12") int size
     ) {
         return commentService.getApprovedComments(articleId, page, size);
     }

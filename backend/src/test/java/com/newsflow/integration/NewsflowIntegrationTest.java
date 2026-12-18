@@ -223,6 +223,100 @@ class NewsflowIntegrationTest {
     }
 
     @Test
+    void adminEditsDraftAndManagesCatalogAndComments() throws Exception {
+        String auth = "Bearer " + loginAndGetToken();
+        String authors = "/api/admin/authors";
+        MvcResult created = mockMvc.perform(post(authors).header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Alice Martin","email":"alice@example.org"}
+                                """))
+                .andExpect(status().isCreated()).andReturn();
+        String path = authors + "/" + objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asText();
+        mockMvc.perform(put(path).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Alice Dupont","email":"alice@example.org"}
+                                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Alice Dupont"));
+        mockMvc.perform(delete(path).header("Authorization", auth)).andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/admin/tags").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"name":"Sciences"}
+                                """))
+                .andExpect(status().isCreated());
+        mockMvc.perform(put("/api/admin/categories/" + economyCategory.getId()).header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"name":"Finance"}
+                                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Finance"));
+        mockMvc.perform(put("/api/admin/articles/" + draftArticle.getId()).header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"title":"Article corrigé","summary":"Résumé du brouillon",
+                                 "content":"Le contenu modifié du brouillon de test.",
+                                 "authorId":"%s","categoryId":"%s","status":"DRAFT"}
+                                """.formatted(author.getId(), techCategory.getId())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Article corrigé"));
+        mockMvc.perform(delete("/api/admin/comments/" + pendingComment.getId()).header("Authorization", auth))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void catalogAndAdminReadsRespectPagination() throws Exception {
+        String token = loginAndGetToken();
+        for (String path : List.of("/api/categories", "/api/tags", "/api/authors/" + author.getId())) {
+            mockMvc.perform(get(path)).andExpect(status().isOk());
+        }
+        for (String path : List.of("/api/authors", "/api/articles/" + publishedArticle.getId() + "/comments",
+                "/api/admin/authors", "/api/admin/comments")) {
+            mockMvc.perform(get(path).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.size").value(12));
+            mockMvc.perform(get(path).param("size", "100").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.size").value(50));
+        }
+        for (String path : List.of("articles/" + draftArticle.getId(), "authors/" + author.getId(),
+                "categories", "categories/" + techCategory.getId(), "tags", "tags/" + aiTag.getId())) {
+            mockMvc.perform(get("/api/admin/" + path).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void publicationSortAppliesBeforePagination() throws Exception {
+        mockMvc.perform(get("/api/articles").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].slug").value("ia-cloud-souverain"));
+        mockMvc.perform(get("/api/articles").param("sort", "publishedAt,asc").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].slug").value("migration-cloud-bonnes-pratiques"))
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
+    void searchSupportsDateAndRelevance() throws Exception {
+        mockMvc.perform(get("/api/articles/search").param("q", "cloud").param("sort", "publishedAt,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].slug").value("migration-cloud-bonnes-pratiques"));
+        mockMvc.perform(get("/api/articles/search").param("q", "cloud").param("sort", "publishedAt,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].slug").value("ia-cloud-souverain"));
+        mockMvc.perform(get("/api/articles/search").param("q", "cloud").param("sort", "textScore,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
+    void rejectsUnknownSortAndRelevanceWithoutText() throws Exception {
+        mockMvc.perform(get("/api/articles").param("sort", "title,asc"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/articles/search").param("sort", "publishedAt,invalid"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/articles/search").param("sort", "textScore,desc"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void publicEndpointsReturnOnlyPublishedArticlesAndApprovedComments() throws Exception {
         mockMvc.perform(get("/api/homepage"))
                 .andExpect(status().isOk())

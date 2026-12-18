@@ -35,6 +35,7 @@ Légende : `[ ]` À faire · `[/]` En cours · `[x]` Terminé
 - [x] Implémenter la sécurité JWT (`/api/auth/login`), le rate limiting et la protection XSS des commentaires.
 - [x] Implémenter tous les contrôleurs et services publics + administrateurs.
 - [x] Écrire les tests unitaires et d'intégration initiaux (sur base isolée `newsflow_test`) et vérifier Swagger UI.
+- [x] Contrôler les tris par date et pertinence, la pagination et les routes publiques et administratives. Validation de phase 5 sur `newsflow_test` avec 25 tests réussis dont 7 scénarios d’intégration. Démarrage, Swagger UI et OpenAPI vérifiés.
 
 ## Phase 6 : Intégration du cache Redis & Résilience
 - [ ] Configurer `RedisTemplate` / Lettuce (sérialisation JSON Jackson, timeouts courts).

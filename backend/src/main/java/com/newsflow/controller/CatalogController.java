@@ -55,7 +55,7 @@ public class CatalogController {
     @Operation(summary = "Lister les auteurs avec pagination")
     public PagedResponse<AuthorDto> listAuthors(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "12") int size
     ) {
         return authorService.listAuthors(page, size);
     }

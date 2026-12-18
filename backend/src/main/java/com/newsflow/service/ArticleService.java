@@ -23,7 +23,9 @@ import com.newsflow.repository.TagRepository;
 import com.newsflow.security.SlugUtils;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
+import com.newsflow.exception.BadRequestException;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -112,9 +114,17 @@ public class ArticleService {
         return new HomepageDto(breakingDtos, hero, secondary, latestDtos, sections);
     }
 
-    public PagedResponse<ArticleSummaryDto> getPublishedArticles(int page, int size) {
-        PageRequest pageable = PageRequest.of(Math.max(page, 0), clampSize(size));
-        Page<Article> articlePage = articleRepository.findByStatusOrderByPublishedAtDesc(ArticleStatus.PUBLISHED, pageable);
+    private Sort publicationSort(String sort) {
+        return switch (sort) {
+            case "publishedAt,asc" -> Sort.by(Sort.Direction.ASC, "publishedAt");
+            case "publishedAt,desc" -> Sort.by(Sort.Direction.DESC, "publishedAt");
+            default -> throw new BadRequestException("Tri attendu : publishedAt,asc ou publishedAt,desc");
+        };
+    }
+
+    public PagedResponse<ArticleSummaryDto> getPublishedArticles(int page, int size, String sort) {
+        PageRequest pageable = PageRequest.of(Math.max(page, 0), clampSize(size), publicationSort(sort));
+        Page<Article> articlePage = articleRepository.findByStatus(ArticleStatus.PUBLISHED, pageable);
         return toSummaryPagedResponse(articlePage);
     }
 
@@ -151,14 +161,22 @@ public class ArticleService {
     }
 
     public PagedResponse<ArticleSummaryDto> searchPublishedArticles(
-            String q, String categorySlug, String tagSlug, int page, int size) {
+            String q, String categorySlug, String tagSlug, int page, int size, String sort) {
+        boolean hasText = q != null && !q.isBlank();
+        boolean byScore = "textScore,desc".equals(sort);
+        if (byScore && !hasText) {
+            throw new BadRequestException("Le tri par pertinence exige une recherche non vide");
+        }
+        Sort order = byScore || (sort == null && hasText)
+                ? Sort.unsorted()
+                : publicationSort(sort == null ? "publishedAt,desc" : sort);
         ObjectId categoryId = null;
         if (categorySlug != null && !categorySlug.isBlank()) {
             Category cat = categoryRepository.findBySlug(categorySlug.trim())
                     .orElseThrow(() -> new ResourceNotFoundException("Rubrique introuvable : " + categorySlug));
             categoryId = cat.getId();
         }
-        PageRequest pageable = PageRequest.of(Math.max(page, 0), clampSize(size));
+        PageRequest pageable = PageRequest.of(Math.max(page, 0), clampSize(size), order);
         Page<Article> articlePage = articleRepository.searchPublishedArticles(q, categoryId, tagSlug, pageable);
         return toSummaryPagedResponse(articlePage);
     }

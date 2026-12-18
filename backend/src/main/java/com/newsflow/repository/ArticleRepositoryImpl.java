@@ -46,10 +46,11 @@ public class ArticleRepositoryImpl implements ArticleRepositoryCustom {
 
         if (hasText) {
             TextCriteria textCriteria = TextCriteria.forLanguage("french").matching(queryText.trim());
-            query = TextQuery.queryText(textCriteria).sortByScore();
+            TextQuery textQuery = TextQuery.queryText(textCriteria);
+            query = pageable.getSort().isUnsorted() ? textQuery.sortByScore() : textQuery;
             countQuery = TextQuery.queryText(textCriteria);
         } else {
-            query = new Query().with(Sort.by(Sort.Order.desc("publishedAt")));
+            query = new Query();
             countQuery = new Query();
         }
 
@@ -67,7 +68,6 @@ public class ArticleRepositoryImpl implements ArticleRepositoryCustom {
         countQuery.addCriteria(combined);
 
         query.with(pageable);
-        // Sans requête texte explicite, la projection standard suffit ; avec TextQuery, on conserve le tri par pertinence
         List<Article> results = mongoTemplate.find(query, Article.class);
         long total = mongoTemplate.count(countQuery, Article.class);
         return new PageImpl<>(results, pageable, total);
