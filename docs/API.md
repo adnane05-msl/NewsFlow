@@ -1,0 +1,87 @@
+# Spécification de l'API REST — NewsFlow
+
+Base URL locale : `http://localhost:8080/api`  
+Documentation interactive Swagger / OpenAPI : `http://localhost:8080/swagger-ui.html`
+
+---
+
+## 1. Conventions générales
+
+- **Format** : JSON UTF-8 (`Content-Type: application/json`).
+- **Pagination standard** : paramètres `page` (0-indexé, défaut `0`) et `size` (défaut `12`, max `50`).
+- **Réponse paginée standard (`PagedResponse<T>`)** :
+  ```json
+  {
+    "content": [],
+    "page": 0,
+    "size": 12,
+    "totalElements": 50000,
+    "totalPages": 4167,
+    "last": false
+  }
+  ```
+- **Gestion centralisée des erreurs (`ApiError`)** : codes HTTP `400` (validation), `401` (non authentifié), `403` (interdit), `404` (introuvable), `409` (conflit slug/email), `429` (rate limit), `500` (erreur serveur).
+
+---
+
+## 2. Endpoints Publics (Visiteurs)
+
+### 2.1 Page d'accueil & Articles
+| Méthode | Endpoint | Description | Cache Redis |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/homepage` | Retourne `{ breakingArticles, featuredArticle, secondaryArticles, latestArticles, categorySections }` | `newsflow:homepage` (TTL 60s) |
+| `GET` | `/api/articles` | Liste paginée des articles publiés (`page`, `size`, `sort=publishedAt,desc`) | Non (ou page 0) |
+| `GET` | `/api/articles/{slug}` | Détail complet d'un article publié + incrémente `INCR` et `ZINCRBY` (paramètre optionnel `trackView=true`) | `newsflow:article:slug:{slug}` (TTL 600s) |
+| `GET` | `/api/articles/id/{id}` | Récupération d'un article publié par ObjectId | `newsflow:article:id:{id}` (TTL 600s) |
+| `GET` | `/api/articles/category/{slug}` | Articles publiés d'une rubrique (`page`, `size`) | `newsflow:category:{slug}:page:{page}:size:{size}` (TTL 120s) |
+| `GET` | `/api/articles/tag/{slug}` | Articles publiés associés à un tag (`page`, `size`) | Non (ou TTL court) |
+| `GET` | `/api/articles/search` | Recherche plein texte (`q`, `category`, `tag`, `page`, `size`) via index `$text` MongoDB | Non |
+| `GET` | `/api/articles/{id}/related` | Top 4 articles publiés partageant le plus de tags communs | `newsflow:related:{id}` (TTL 300s) |
+
+### 2.2 Commentaires
+| Méthode | Endpoint | Description | Contraintes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/articles/{id}/comments` | Liste paginée des commentaires `APPROVED` d'un article (`page`, `size`) | Tri `createdAt DESC` |
+| `POST` | `/api/articles/{id}/comments` | Ajout d'un commentaire (`{ username, content }`) | Validation taille, nettoyage XSS, Rate Limit par IP |
+
+### 2.3 Référentiels & Classement horaire
+| Méthode | Endpoint | Description | Détails |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/categories` | Liste toutes les rubriques (avec compteur optionnel) | Tri alphabétique |
+| `GET` | `/api/tags` | Liste des tags (`q` optionnel pour autocomplétion, `limit`) | Tri par nom |
+| `GET` | `/api/trending/hourly` | Top 10 des articles les plus lus de l'heure civile UTC en cours | Lit `newsflow:trending:{yyyyMMddHH}` (`ZRANGE ... REV WITHSCORES`), retourne `{ hourUtc, items: [{ rank, article, hourlyViews, totalViews }] }` |
+
+---
+
+## 3. Authentification & Endpoints Administrateurs (`/api/admin/**`)
+
+Tous les endpoints `/api/admin/**` exigent un header `Authorization: Bearer <jwt>` avec le rôle `ROLE_ADMIN`.
+
+### 3.1 Authentification
+| Méthode | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Authentifie un admin (`{ email, password }`) et retourne `{ token, expiresIn, admin: { id, name, email, role } }`. Protégé par rate limiting. |
+| `GET` | `/api/auth/me` | Retourne le profil de l'administrateur connecté (protégé JWT). |
+
+### 3.2 Gestion Éditoriale (CRUD + Invalidation Cache)
+| Méthode | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/admin/articles` | Liste paginée tous statuts (`status`, `categoryId`, `q`, `page`, `size`) |
+| `GET` | `/api/admin/articles/{id}` | Détail d'un article (brouillon ou publié) pour édition |
+| `POST` | `/api/admin/articles` | Création d'un article (génération auto/vérif du `slug`) + invalidation cache |
+| `PUT` | `/api/admin/articles/{id}` | Mise à jour complète d'un article + invalidation cache (ancien + nouvel état) |
+| `DELETE` | `/api/admin/articles/{id}` | Suppression d'un article + ses commentaires + invalidation cache |
+| `GET/POST/PUT/DELETE` | `/api/admin/authors`, `/api/admin/authors/{id}` | CRUD des auteurs |
+| `GET/POST/PUT/DELETE` | `/api/admin/categories`, `/api/admin/categories/{id}` | CRUD des rubriques + invalidation cache rubrique |
+| `GET/POST/PUT/DELETE` | `/api/admin/tags`, `/api/admin/tags/{id}` | CRUD des tags + synchronisation `articles.tags` |
+
+### 3.3 Modération, Statistiques & Monitoring Redis/MongoDB
+| Méthode | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/admin/comments` | Liste paginée des commentaires filtrables par `status` (`PENDING`, `APPROVED`, `REJECTED`) |
+| `PATCH` | `/api/admin/comments/{id}/status` | Met à jour le statut d'un commentaire (`{ status }`) |
+| `DELETE` | `/api/admin/comments/{id}` | Supprime définitivement un commentaire |
+| `GET` | `/api/admin/stats/categories` | Statistiques par rubrique (nombre d'articles, vues totales) via **Aggregation Pipeline** MongoDB |
+| `GET` | `/api/admin/metrics` | Métriques **réelles** : état MongoDB & Redis (`UP/DOWN`, latence), `cacheHits`, `cacheMisses`, `cacheHitRatio`, `mongoQueries`, latences (avg, p50, p95, p99), mémoire/clés Redis, `readCacheEnabled` |
+| `POST` | `/api/admin/metrics/reset` | Réinitialise les compteurs d'observation en mémoire avant une campagne de mesure |
+| `PATCH` | `/api/admin/cache/toggle` | Active/désactive dynamiquement le cache de lecture (`{ enabled: boolean }`) pour comparer Scénario A vs B |

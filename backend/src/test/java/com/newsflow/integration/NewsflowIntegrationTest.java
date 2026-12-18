@@ -1,0 +1,427 @@
+package com.newsflow.integration;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.newsflow.model.Admin;
+import com.newsflow.model.Article;
+import com.newsflow.model.ArticleStatus;
+import com.newsflow.model.Author;
+import com.newsflow.model.Category;
+import com.newsflow.model.Comment;
+import com.newsflow.model.CommentStatus;
+import com.newsflow.model.EmbeddedTag;
+import com.newsflow.model.Tag;
+import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.TextIndexDefinition;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class NewsflowIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private MongoTemplate mongoTemplate;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private Author author;
+    private Category techCategory;
+    private Category economyCategory;
+    private Tag aiTag;
+    private Tag cloudTag;
+    private Article publishedArticle;
+    private Article relatedArticle;
+    private Article draftArticle;
+    private Comment approvedComment;
+    private Comment pendingComment;
+
+    @BeforeEach
+    void setUpDatabase() {
+        assertEquals("newsflow_test", mongoTemplate.getDb().getName());
+        mongoTemplate.getDb().drop();
+
+        // Index textuel français et index uniques sur la base de test isolée
+        TextIndexDefinition textIndex = new TextIndexDefinition.TextIndexDefinitionBuilder()
+                .onField("title", 10f)
+                .onField("summary", 5f)
+                .onField("content", 1f)
+                .withDefaultLanguage("french")
+                .named("idx_articles_text_fr")
+                .build();
+        mongoTemplate.indexOps(Article.class).ensureIndex(textIndex);
+        mongoTemplate.indexOps(Article.class).ensureIndex(new Index().on("slug", Sort.Direction.ASC).unique());
+        mongoTemplate.indexOps(Category.class).ensureIndex(new Index().on("slug", Sort.Direction.ASC).unique());
+        mongoTemplate.indexOps(Tag.class).ensureIndex(new Index().on("slug", Sort.Direction.ASC).unique());
+        mongoTemplate.indexOps(Author.class).ensureIndex(new Index().on("email", Sort.Direction.ASC).unique());
+        mongoTemplate.indexOps(Admin.class).ensureIndex(new Index().on("email", Sort.Direction.ASC).unique());
+
+        Admin admin = new Admin();
+        admin.setName("Admin Test");
+        admin.setEmail("admin.test@newsflow.local");
+        admin.setPasswordHash(passwordEncoder.encode("SecretPass123!"));
+        admin.setRole("ROLE_ADMIN");
+        mongoTemplate.save(admin);
+
+        author = new Author();
+        author.setName("Nadia El Fassi");
+        author.setEmail("nadia@newsflow.local");
+        author.setBiography("Journaliste tech.");
+        author.setAvatar("/images/avatars/avatar-01.svg");
+        author = mongoTemplate.save(author);
+
+        techCategory = new Category();
+        techCategory.setName("Technologie");
+        techCategory.setSlug("technologie");
+        techCategory.setDescription("Actualités numériques");
+        techCategory = mongoTemplate.save(techCategory);
+
+        economyCategory = new Category();
+        economyCategory.setName("Économie");
+        economyCategory.setSlug("economie");
+        economyCategory.setDescription("Marchés et finances");
+        economyCategory = mongoTemplate.save(economyCategory);
+
+        aiTag = new Tag();
+        aiTag.setName("Intelligence Artificielle");
+        aiTag.setSlug("intelligence-artificielle");
+        aiTag = mongoTemplate.save(aiTag);
+
+        cloudTag = new Tag();
+        cloudTag.setName("Cloud");
+        cloudTag.setSlug("cloud");
+        cloudTag = mongoTemplate.save(cloudTag);
+
+        Instant now = Instant.now();
+
+        publishedArticle = new Article();
+        publishedArticle.setTitle("L'intelligence artificielle révolutionne le cloud souverain");
+        publishedArticle.setSlug("ia-cloud-souverain");
+        publishedArticle.setSummary("Analyse des nouveaux modèles d'intelligence artificielle déployés.");
+        publishedArticle.setContent("Contenu approfondi sur l'intelligence artificielle et le cloud souverain en entreprise.");
+        publishedArticle.setCoverImage("/images/covers/technologie-1.svg");
+        publishedArticle.setAuthorId(author.getId());
+        publishedArticle.setCategoryId(techCategory.getId());
+        publishedArticle.setTags(List.of(
+                new EmbeddedTag(aiTag.getId(), aiTag.getName(), aiTag.getSlug()),
+                new EmbeddedTag(cloudTag.getId(), cloudTag.getName(), cloudTag.getSlug())
+        ));
+        publishedArticle.setStatus(ArticleStatus.PUBLISHED);
+        publishedArticle.setFeatured(true);
+        publishedArticle.setBreaking(true);
+        publishedArticle.setViewCount(150);
+        publishedArticle.setCreatedAt(now.minusSeconds(3600));
+        publishedArticle.setPublishedAt(now.minusSeconds(1800));
+        publishedArticle.setUpdatedAt(now.minusSeconds(1800));
+        publishedArticle = mongoTemplate.save(publishedArticle);
+
+        relatedArticle = new Article();
+        relatedArticle.setTitle("Migration cloud : bonnes pratiques");
+        relatedArticle.setSlug("migration-cloud-bonnes-pratiques");
+        relatedArticle.setSummary("Comment réussir sa migration vers le cloud.");
+        relatedArticle.setContent("Contenu détaillé sur l'architecture cloud moderne.");
+        relatedArticle.setCoverImage("/images/covers/technologie-2.svg");
+        relatedArticle.setAuthorId(author.getId());
+        relatedArticle.setCategoryId(techCategory.getId());
+        relatedArticle.setTags(List.of(
+                new EmbeddedTag(cloudTag.getId(), cloudTag.getName(), cloudTag.getSlug())
+        ));
+        relatedArticle.setStatus(ArticleStatus.PUBLISHED);
+        relatedArticle.setFeatured(false);
+        relatedArticle.setBreaking(false);
+        relatedArticle.setViewCount(50);
+        relatedArticle.setCreatedAt(now.minusSeconds(7200));
+        relatedArticle.setPublishedAt(now.minusSeconds(3600));
+        relatedArticle.setUpdatedAt(now.minusSeconds(3600));
+        relatedArticle = mongoTemplate.save(relatedArticle);
+
+        draftArticle = new Article();
+        draftArticle.setTitle("Brouillon confidentiel");
+        draftArticle.setSlug("brouillon-confidentiel");
+        draftArticle.setSummary("Ce brouillon ne doit jamais être exposé publiquement.");
+        draftArticle.setContent("Contenu brouillon confidentiel.");
+        draftArticle.setAuthorId(author.getId());
+        draftArticle.setCategoryId(economyCategory.getId());
+        draftArticle.setStatus(ArticleStatus.DRAFT);
+        draftArticle.setViewCount(0);
+        draftArticle.setCreatedAt(now);
+        draftArticle.setUpdatedAt(now);
+        draftArticle = mongoTemplate.save(draftArticle);
+
+        approvedComment = new Comment();
+        approvedComment.setArticleId(publishedArticle.getId());
+        approvedComment.setUsername("Karim");
+        approvedComment.setContent("Très bon dossier !");
+        approvedComment.setStatus(CommentStatus.APPROVED);
+        approvedComment.setCreatedAt(now.minusSeconds(600));
+        approvedComment = mongoTemplate.save(approvedComment);
+
+        pendingComment = new Comment();
+        pendingComment.setArticleId(publishedArticle.getId());
+        pendingComment.setUsername("Salma");
+        pendingComment.setContent("En attente de validation.");
+        pendingComment.setStatus(CommentStatus.PENDING);
+        pendingComment.setCreatedAt(now.minusSeconds(300));
+        pendingComment = mongoTemplate.save(pendingComment);
+    }
+
+    @AfterEach
+    void tearDownDatabase() {
+        assertEquals("newsflow_test", mongoTemplate.getDb().getName());
+        mongoTemplate.getDb().drop();
+    }
+
+    private String loginAndGetToken() throws Exception {
+        String loginBody = """
+                {"email":"admin.test@newsflow.local","password":"SecretPass123!"}
+                """;
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.expiresIn").isNumber())
+                .andExpect(jsonPath("$.admin.email").value("admin.test@newsflow.local"))
+                .andExpect(jsonPath("$.admin.role").value("ROLE_ADMIN"))
+                .andReturn();
+        JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
+        return json.get("token").asText();
+    }
+
+    @Test
+    void publicEndpointsReturnOnlyPublishedArticlesAndApprovedComments() throws Exception {
+        mockMvc.perform(get("/api/homepage"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.breakingArticles[0].slug").value("ia-cloud-souverain"))
+                .andExpect(jsonPath("$.featuredArticle.slug").value("ia-cloud-souverain"))
+                .andExpect(jsonPath("$.latestArticles", hasSize(2)));
+
+        mockMvc.perform(get("/api/articles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].slug", not(hasItem("brouillon-confidentiel"))));
+
+        mockMvc.perform(get("/api/articles/ia-cloud-souverain"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("L'intelligence artificielle révolutionne le cloud souverain"))
+                .andExpect(jsonPath("$.author.name").value("Nadia El Fassi"))
+                .andExpect(jsonPath("$.category.slug").value("technologie"));
+
+        mockMvc.perform(get("/api/articles/id/" + publishedArticle.getId().toHexString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("ia-cloud-souverain"));
+
+        // Draft must never be exposed publicly
+        mockMvc.perform(get("/api/articles/brouillon-confidentiel"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/articles/category/technologie"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+
+        mockMvc.perform(get("/api/articles/tag/cloud"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+
+        // French full-text search + category filter
+        mockMvc.perform(get("/api/articles/search")
+                        .param("q", "souverain")
+                        .param("category", "technologie")
+                        .param("tag", "cloud"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].slug").value("ia-cloud-souverain"));
+
+        // Related articles via $setIntersection
+        mockMvc.perform(get("/api/articles/" + publishedArticle.getId().toHexString() + "/related"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].slug").value("migration-cloud-bonnes-pratiques"));
+
+        // Public comments return only APPROVED
+        mockMvc.perform(get("/api/articles/" + publishedArticle.getId().toHexString() + "/comments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].username").value("Karim"));
+
+        // Create comment sanitizes XSS
+        mockMvc.perform(post("/api/articles/" + publishedArticle.getId().toHexString() + "/comments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"<b>Omar</b>","content":"Texte <script>alert(1)</script> pertinent"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.username").value("Omar"))
+                .andExpect(jsonPath("$.content").value("Texte alert(1) pertinent"));
+    }
+
+    @Test
+    void adminEndpointsRequireJwtAndPerformCrudAndAggregations() throws Exception {
+        // Without JWT -> 401
+        mockMvc.perform(get("/api/admin/articles"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        String token = loginAndGetToken();
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("admin.test@newsflow.local"));
+
+        // Validation error -> 400
+        mockMvc.perform(post("/api/admin/articles")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"AB","summary":"court","content":"trop court"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.title").exists());
+
+        // Create draft article via Admin API
+        MvcResult createResult = mockMvc.perform(post("/api/admin/articles")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Nouvel article admin sur la data",
+                                  "summary": "Un résumé complet pour l'article admin.",
+                                  "content": "Un contenu complet de plus de vingt caractères pour la validation.",
+                                  "authorId": "%s",
+                                  "categoryId": "%s",
+                                  "tagIds": ["%s"],
+                                  "status": "DRAFT",
+                                  "featured": false,
+                                  "breaking": false
+                                }
+                                """.formatted(author.getId(), economyCategory.getId(), aiTag.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.slug").value("nouvel-article-admin-sur-la-data"))
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andReturn();
+        String createdArticleId = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("id").asText();
+
+        // Admin list sees all 3 existing + 1 created = 4 articles
+        mockMvc.perform(get("/api/admin/articles")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(4));
+
+        // Publish via PATCH
+        mockMvc.perform(patch("/api/admin/articles/" + createdArticleId + "/publish")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PUBLISHED"))
+                .andExpect(jsonPath("$.publishedAt").isNotEmpty());
+
+        // Dashboard & Aggregation pipeline stats
+        mockMvc.perform(get("/api/admin/dashboard")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalArticles").value(4))
+                .andExpect(jsonPath("$.publishedArticles").value(3))
+                .andExpect(jsonPath("$.draftArticles").value(1));
+
+        mockMvc.perform(get("/api/admin/stats/categories")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].slug").value("technologie"))
+                .andExpect(jsonPath("$[0].articleCount").value(2))
+                .andExpect(jsonPath("$[0].totalViews").value(200));
+
+        // Comment moderation
+        mockMvc.perform(patch("/api/admin/comments/" + pendingComment.getId().toHexString() + "/status")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"APPROVED"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // Tag update propagates + Tag delete pulls from articles.tags
+        mockMvc.perform(put("/api/admin/tags/" + aiTag.getId().toHexString())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"IA Générative","slug":"ia-generative"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("ia-generative"));
+
+        Article reloaded = mongoTemplate.findById(publishedArticle.getId(), Article.class);
+        assertTrue(reloaded.getTags().stream().anyMatch(t -> "ia-generative".equals(t.getSlug())));
+
+        mockMvc.perform(delete("/api/admin/tags/" + aiTag.getId().toHexString())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        Article afterPull = mongoTemplate.findById(publishedArticle.getId(), Article.class);
+        assertTrue(afterPull.getTags().stream().noneMatch(t -> aiTag.getId().equals(t.getTagId())));
+
+        // Conflict 409 when deleting category still referenced by articles
+        mockMvc.perform(delete("/api/admin/categories/" + techCategory.getId().toHexString())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict());
+
+        // Create & delete a standalone category and author
+        MvcResult catRes = mockMvc.perform(post("/api/admin/categories")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Culture","description":"Arts et cinéma"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String cultureId = objectMapper.readTree(catRes.getResponse().getContentAsString()).get("id").asText();
+
+        mockMvc.perform(delete("/api/admin/categories/" + cultureId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        // Delete created article
+        mockMvc.perform(delete("/api/admin/articles/" + createdArticleId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        // Verify swagger-ui and v3/api-docs are accessible publicly
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("NewsFlow REST API"));
+    }
+}

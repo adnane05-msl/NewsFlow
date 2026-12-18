@@ -1,0 +1,44 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  application:
+    name: newsflow-backend
+  data:
+    mongodb:
+      uri: ${MONGO_URI}
+      auto-index-creation: false
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  comments:
+    require-approval: ${APP_COMMENTS_REQUIRE_APPROVAL:true}
+  rate-limit:
+    login-max-requests: 10
+    comment-max-requests: 10
+    window-seconds: 60
+  cache:
+    read-enabled: ${APP_CACHE_READ_ENABLED:true}
+    ttl-article: ${APP_CACHE_TTL_ARTICLE:600}
+    ttl-homepage: ${APP_CACHE_TTL_HOMEPAGE:60}
+    ttl-category: ${APP_CACHE_TTL_CATEGORY:120}
+    ttl-related: ${APP_CACHE_TTL_RELATED:300}

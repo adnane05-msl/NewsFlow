@@ -1,0 +1,4 @@
+pymongo>=4.10.0,<5.0.0
+faker>=33.0.0
+python-dotenv>=1.0.1
+bcrypt>=4.2.0
