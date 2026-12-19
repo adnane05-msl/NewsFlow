@@ -67,10 +67,12 @@ Légende : `[ ]` À faire · `[/]` En cours · `[x]` Terminé
 - [x] Vérifier les droits, la session, les formulaires, la modération et le monitoring avec et sans Redis sur des instances isolées.
 
 ## Phase 10 : Tests fonctionnels complets et Tests de charge k6
-- [ ] Créer les scripts k6 dans `load-tests/` (distribution réaliste Pareto 80/20 sur les articles populaires).
-- [ ] Exécuter le **Scénario A** (cache lecture désactivé) puis le **Scénario B** (cache froid et cache chaud) à paliers progressifs (10, 50, 100+ VUs).
-- [ ] Exporter et analyser les résultats réels (Avg, Médiane, P95, P99, RPS, taux d'erreur, Cache Hit Ratio, requêtes MongoDB).
-- [ ] Intégrer les captures/tableaux de résultats réels dans le tableau comparatif.
+- [x] Créer les scripts k6 dans `load-tests/` (distribution réaliste Pareto 80/20 sur les articles populaires).
+- [x] Exécuter le **Scénario A** (cache lecture désactivé) puis le **B** (départ froid) et **C** (cache chaud) à paliers progressifs (10 et 50 VUs, arrêt de sécurité avant 100).
+- [x] Exporter et analyser les résultats réels (Avg, Médiane, P95, P99, RPS, taux d'erreur, Cache Hit Ratio, requêtes MongoDB).
+- [x] Intégrer les captures/tableaux de résultats réels dans le tableau comparatif.
+
+[Mesures et limites](../load-tests/README.md) · [Graphiques](../load-tests/results/graphiques.png)
 
 ## Phase 11 : Documentation finale et validation
 - [ ] Finaliser `database/redis/README.md`, `database/mongodb/README.md` et `README.md` racine.

@@ -1,0 +1,25 @@
+{
+  "spring": {
+    "cacheHits": 122,
+    "cacheMisses": 28,
+    "cacheHitRatio": 81.33333333333333,
+    "mongoQueries": 245,
+    "avg": 139.3002455,
+    "p50": 54.0367,
+    "p95": 354.4813,
+    "p99": 1485.508,
+    "readCacheEnabled": true,
+    "mongoStatus": "UP",
+    "mongoLatencyMs": 2.555,
+    "redisKeys": 260,
+    "redisMemoryBytes": 1548904,
+    "redisStatus": "UP",
+    "redisLatencyMs": 6.8094
+  },
+  "hostCpuPct": 96.61854103343465,
+  "hostPeakRamPct": 76,
+  "minFreeMiB": 4877,
+  "vus": 10,
+  "expected": 200,
+  "exit": 0
+}

@@ -1,0 +1,27 @@
+{
+  "pause": "2.5",
+  "ramp": "12",
+  "spring": {
+    "cacheHits": 130,
+    "cacheMisses": 20,
+    "cacheHitRatio": 86.66666666666667,
+    "mongoQueries": 211,
+    "avg": 76.0022885,
+    "p50": 20.1669,
+    "p95": 270.6446,
+    "p99": 722.6814,
+    "readCacheEnabled": true,
+    "mongoStatus": "UP",
+    "mongoLatencyMs": 10.6528,
+    "redisKeys": 260,
+    "redisMemoryBytes": 1533160,
+    "redisStatus": "UP",
+    "redisLatencyMs": 13.3952
+  },
+  "hostCpuPct": 71.61844109095942,
+  "hostPeakRamPct": 77,
+  "minFreeMiB": 4502,
+  "vus": 10,
+  "expected": 200,
+  "exit": 0
+}
