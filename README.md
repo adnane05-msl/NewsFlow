@@ -165,3 +165,13 @@ node tests/visitor.mjs
 ```
 
 Le test de lecture nécessite Chrome et Edge installés, les deux serveurs actifs et le corpus NewsFlow. Pour tester la boucle IPv6 directement, définir `$env:NEWSFLOW_URL = 'http://[::1]:5173'` dans le terminal de test. WebKit sur Windows ne couvre pas toutes les spécificités de Safari.
+
+## Administration et monitoring (phase 9)
+
+Ouvrir [la connexion](http://localhost:5173/admin/login) avec les services et Vite démarrés comme en phase 8. Pour le compte déjà initialisé, utiliser l’adresse et le mot de passe configurés localement via `ADMIN_DEFAULT_EMAIL` et `ADMIN_DEFAULT_PASSWORD` si le compte n’a pas changé. Modifier le fichier de configuration ne change pas le mot de passe enregistré dans MongoDB. Ne jamais copier ces valeurs côté navigateur dans la configuration Vite.
+
+Les routes `/admin`, `/admin/articles`, `/admin/authors`, `/admin/categories`, `/admin/tags`, `/admin/comments` et `/admin/monitoring` utilisent le JWT de l’onglet. Au rechargement, le client vérifie le profil via `/api/auth/me`. La déconnexion supprime la session locale. Un jeton déjà émis reste valide côté serveur jusqu’à expiration.
+
+Le tableau de bord affiche les statistiques au chargement et actualise les sondes toutes les 30 secondes et le classement chaque minute. Le monitoring relève les métriques toutes les 15 secondes lorsque l’onglet est visible. La bascule et la remise à zéro concernent tout le processus backend. Pour une démonstration sans changer le mode des visiteurs, cliquer sur **Comparer**. Le tableau mesure les mêmes articles sans cache, à froid puis à chaud. Un gain négatif signifie que la série est plus lente. Les résultats dépendent des conditions du poste et ne mesurent pas la charge maximale.
+
+Le scénario Playwright `frontend/tests/admin.mjs` effectue des écritures. Il nécessite Vite sur localhost:5173 et une instance Spring Boot de test sur 127.0.0.1:18089 utilisant une copie MongoDB jetable sur le port Docker 27018, un JWT de test indépendant, une base Redis de test et un préfixe unique. Lui fournir uniquement les variables temporaires `TEST_LOGIN` et `TEST_PASS` du compte isolé. Pour vérifier le mode hors ligne, utiliser une instance de test dont le port Redis est indisponible et définir `OFFLINE=1`. Ne jamais utiliser les identifiants ou la base du projet pour ce scénario.

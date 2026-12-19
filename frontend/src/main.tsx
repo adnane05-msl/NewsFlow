@@ -8,7 +8,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Search,
   Sun,
@@ -26,6 +26,7 @@ import { HomePage, Popular } from "./pages/Home";
 import { Archive } from "./pages/Archive";
 import { Story } from "./pages/Story";
 import type { Category } from "./types";
+const Admin = lazy(() => import("./admin/Admin"));
 function Brand() {
   return (
     <Link className="brand" to="/">
@@ -183,6 +184,16 @@ function App() {
 // One mount per slug. Theme, menus and comments never remount the story.
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <App />
+    <Routes>
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense fallback={<div className="skeleton" />}>
+            <Admin />
+          </Suspense>
+        }
+      />
+      <Route path="*" element={<App />} />
+    </Routes>
   </BrowserRouter>,
 );

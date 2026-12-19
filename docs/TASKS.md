@@ -60,9 +60,11 @@ Légende : `[ ]` À faire · `[/]` En cours · `[x]` Terminé
 - [x] Valider le parcours visiteur dans Chrome, Edge, Firefox et WebKit sur Windows. Safari natif reste à vérifier sur appareil Apple.
 
 ## Phase 9 : Développement de l'Espace Administrateur & Monitoring
-- [ ] Implémenter l'authentification admin (`/admin/login`) et le layout sidebar.
-- [ ] Implémenter les écrans CRUD (Articles, Auteurs, Rubriques, Tags) et Modération Commentaires.
-- [ ] Implémenter le Tableau de bord (statistiques MongoDB) et la page Monitoring Redis/MongoDB (métriques temps réel + toggle cache).
+- [x] Implémenter l'authentification admin (`/admin/login`) et le layout sidebar.
+- [x] Implémenter les écrans CRUD (Articles, Auteurs, Rubriques, Tags) et Modération Commentaires.
+- [x] Implémenter le Tableau de bord (statistiques MongoDB) et la page Monitoring Redis/MongoDB (métriques temps réel + toggle cache).
+- [x] Comparer le même lot d’articles sans cache, à froid puis à chaud sur un préfixe temporaire.
+- [x] Vérifier les droits, la session, les formulaires, la modération et le monitoring avec et sans Redis sur des instances isolées.
 
 ## Phase 10 : Tests fonctionnels complets et Tests de charge k6
 - [ ] Créer les scripts k6 dans `load-tests/` (distribution réaliste Pareto 80/20 sur les articles populaires).

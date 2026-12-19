@@ -16,13 +16,31 @@ public class MetricsService extends OncePerRequestFilter implements MongoClientS
     private final AtomicLong queries = new AtomicLong();
     private final Deque<Double> samples = new ArrayDeque<>();
 
+    // Les opérations MongoTemplate synchrones utilisent le fil de la requête.
+    private final ThreadLocal<AtomicLong> demoReads = new ThreadLocal<>();
+
+    public long countReads(Runnable work) {
+        AtomicLong count = new AtomicLong();
+        demoReads.set(count);
+        try {
+            work.run();
+            return count.get();
+        } finally {
+            demoReads.remove();
+        }
+    }
+
     @Override
     public void customize(com.mongodb.MongoClientSettings.Builder builder) {
         builder.addCommandListener(new CommandListener() {
             @Override
             public void commandStarted(CommandStartedEvent event) {
                 switch (event.getCommandName()) {
-                    case "find", "aggregate", "count", "distinct", "getMore" -> queries.incrementAndGet();
+                    case "find", "aggregate", "count", "distinct", "getMore" -> {
+                        queries.incrementAndGet();
+                        AtomicLong current = demoReads.get();
+                        if (current != null) current.incrementAndGet();
+                    }
                 }
             }
         });

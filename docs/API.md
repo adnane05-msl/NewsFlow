@@ -103,3 +103,11 @@ Le PATCH accepte `{"enabled":false}` ou `{"enabled":true}` et retourne `readCach
 Seul un GET réussi par slug compte une vue par défaut. Utiliser `?trackView=false` pour une prévisualisation. La route par identifiant et les listes ne comptent aucune vue. Le paramètre de cache de lecture ne désactive pas le comptage.
 
 `GET /api/trending/hourly` est public. `hourUtc` est le début de l’heure civile au format ISO 8601 UTC. Les rangs commencent à 1. La réponse contient au plus dix articles encore publiés, par score horaire décroissant. À égalité, Redis départage par identifiant en ordre lexicographique inverse. En cas de panne Redis ou en début d’heure sans vue, `items` est vide. Les détails restent consultables avec le dernier total disponible, sans rejouer les incréments incertains.
+
+### Administration et démonstration du cache
+
+- `GET /api/admin/dashboard` fournit les volumes éditoriaux et les agrégations par rubrique.
+- `PATCH /api/admin/articles/{id}/publish` publie le brouillon. Le retour en brouillon passe par la mise à jour complète.
+- `POST /api/admin/cache/compare` exige le rôle administrateur. La réponse donne `requests` (taille de chaque série, 0 à 5) et `samples` (mode off, cold ou warm, avgMs, reads, hits, misses). La sélection initiale des publications est exclue du chronométrage. Les trois séries lisent les mêmes identifiants dans le même ordre, sans incrémenter les vues. Les durées couvrent le service de lecture et le cache côté serveur, hors transport HTTP et rendu. Les lectures sont comptées par le pilote MongoDB sur le fil de la démonstration. Elles contribuent aussi au compteur global. Les hits et misses de la démonstration sont séparés de ceux des visiteurs.
+- Le préfixe temporaire de chaque comparaison contient un UUID. Les valeurs expirent après 60 secondes et les registres associés suivent leur TTL habituel. Si les succès attendus ne sont pas observés, la comparaison est signalée comme non concluante.
+- `expiresIn` de la connexion est exprimé en millisecondes.

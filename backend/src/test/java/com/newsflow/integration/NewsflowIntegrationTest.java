@@ -238,6 +238,20 @@ class NewsflowIntegrationTest {
     private com.newsflow.cache.ViewCounterService views;
 
     @Test
+    void comparisonUsesIsolatedKeysAndPreservesCacheMode() throws Exception {
+        mockMvc.perform(post("/api/admin/cache/compare")).andExpect(status().isUnauthorized());
+        boolean enabled = cache.isEnabled();
+        mockMvc.perform(post("/api/admin/cache/compare").header("Authorization", "Bearer " + loginAndGetToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requests").value(2))
+                .andExpect(jsonPath("$.samples[0].reads").value(org.hamcrest.Matchers.greaterThan(0)))
+                .andExpect(jsonPath("$.samples[1].misses").value(2))
+                .andExpect(jsonPath("$.samples[2].hits").value(2))
+                .andExpect(jsonPath("$.samples[2].reads").value(0));
+        assertEquals(enabled, cache.isEnabled());
+    }
+
+    @Test
     void concurrentViewsAndRanking() throws Exception {
         String path = "/api/articles/ia-cloud-souverain";
         String id = publishedArticle.getId().toHexString();
