@@ -75,6 +75,7 @@ Légende : `[ ]` À faire · `[/]` En cours · `[x]` Terminé
 [Mesures et limites](../load-tests/README.md) · [Graphiques](../load-tests/results/graphiques.png)
 
 ## Phase 11 : Documentation finale et validation
-- [ ] Finaliser `database/redis/README.md`, `database/mongodb/README.md` et `README.md` racine.
-- [ ] Ajouter le rapport de benchmarks k6 et les limites/perspectives dans `docs/`.
-- [ ] Vérification complète de bout en bout (`git status`, tests, démarrage propre).
+- [x] Finaliser `database/redis/README.md`, `database/mongodb/README.md` et `README.md` racine.
+- [x] Ajouter le rapport de benchmarks k6 et les limites/perspectives dans `docs/`.
+- [x] Vérifier Git, les suites de tests et le démarrage isolé sur le poste existant.
+- [x] Préparer la [démonstration](../DEMO.md), le [bilan des performances](PERFORMANCES.md) et les [réserves de clôture](AUDIT.md).

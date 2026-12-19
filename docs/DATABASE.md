@@ -104,7 +104,8 @@ erDiagram
 | `articles` | `{ status: 1, categoryId: 1, publishedAt: -1 }` | Filtrage par rubrique + tri chronologique (`IXSCAN` sans `SORT` en mémoire grâce à l'ordre ESR : Equality-Sort-Range). |
 | `articles` | `{ status: 1, "tags.slug": 1, publishedAt: -1 }` | Index multikey pour `GET /api/articles/tag/{slug}` et recherche d'articles liés par tags communs. |
 | `articles` | `{ status: 1, featured: 1, publishedAt: -1 }` | Sélection rapide de l'article À la une sur la page d'accueil. |
-| `articles` | `{ title: "text", summary: "text", content: "text" }` (poids : `title: 10, summary: 5, content: 1`, langue par défaut `french` ou `none` selon corpus) | Recherche plein texte `/api/articles/search` avec tri par `textScore`. |
+| `articles` | `{ status: 1, breaking: 1, publishedAt: -1 }` | Actualités urgentes par date. |
+| `articles` | `{ title: "text", summary: "text", content: "text" }` (poids : `title: 10, summary: 5, content: 1`, langue par défaut `french`) | Recherche plein texte `/api/articles/search` avec tri par `textScore`. |
 | `comments` | `{ articleId: 1, status: 1, createdAt: -1 }` | Commentaires approuvés d'un article triés du plus récent au plus ancien. |
 | `comments` | `{ status: 1, createdAt: -1 }` | File de modération côté administrateur. |
 | `categories` | `{ slug: 1 }` (**unique**) | Résolution rapide de `categorySlug -> categoryId`. |
@@ -112,7 +113,7 @@ erDiagram
 | `authors` | `{ email: 1 }` (**unique**) | Unicité des auteurs. |
 | `admins` | `{ email: 1 }` (**unique**) | Authentification administrateur. |
 
-> **Analyse de performance (`explain("executionStats")`)** : chaque requête critique du dossier `database/mongodb/` sera validée sur le jeu de 50 000 articles afin de vérifier l'absence de `COLLSCAN`, un ratio `totalDocsExamined / nReturned` proche de `1` et l'absence de stage `SORT` bloquant en mémoire.
+> Voir [les plans relevés et leur analyse](../database/mongodb/README.md). Le coût varie selon la sélectivité et le tri.
 
 ---
 

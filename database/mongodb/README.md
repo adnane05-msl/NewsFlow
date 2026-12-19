@@ -75,3 +75,35 @@ Mesures obtenues sur le jeu complet (50 000 articles, 100 000 commentaires) :
 ### Analyse technique
 - **Règle ESR (Equality-Sort-Range)** respectée sur tous les index de liste : l'ordre `(status, categoryId, publishedAt: -1)` et `(status, "tags.slug", publishedAt: -1)` permet à MongoDB de parcourir l'index déjà trié, avec un ratio `totalDocsExamined / nReturned = 1.0` et **0 ms à 2 ms** sans stage `SORT` bloquant.
 - **Recherche plein texte (`542 ms`)** : les termes larges présents dans presque tout le corpus (comme `Maroc`) génèrent un grand nombre d'entrées dans l'index inversé `$text` et nécessitent un tri mémoire sur `textScore`. Cela justifie encore davantage l'architecture **MongoDB + Redis** pour décharger les consultations répétitives.
+
+## Du document à l'écran
+
+Le document article rassemble les champs lus ensemble. Un accès par slug ramène le texte, le résumé et les tags sans jointure pour chaque mot-clé. Une modification du référentiel des tags peut nécessiter de mettre à jour plusieurs articles. Les commentaires ont une cardinalité non bornée et leur propre cycle de modération. Les séparer évite de faire croître le document principal à chaque message.
+
+| Collection | Volume contrôlé | Champs structurants | Index utiles hors _id |
+|---|---:|---|---|
+| articles | 50 000 | title, slug, summary, content, coverImage, authorId, categoryId, tags, status, featured, breaking, viewCount, dates | slug unique, texte français, statut puis date, variantes avec catégorie, tags.slug, featured ou breaking |
+| authors | 100 | name, email, biography, avatar | email unique |
+| categories | 10 | name, slug, description | slug unique |
+| tags | 200 | name, slug | slug unique |
+| comments | 100 000 | articleId, username, content, status, createdAt | articleId + status + createdAt et status + createdAt |
+| admins | 1 | email, name, passwordHash, role | email unique |
+
+Contrôle du catalogue local de phase 11. Les volumes varient après activité éditoriale. Les références BSON ObjectId relient articles, auteurs, rubriques et commentaires. Le [schéma](../../docs/DATABASE.md) détaille les références étendues des tags. MongoDB ne garantit pas à lui seul l'intégrité entre collections. Le [contrôle d'intégrité](verify-integrity.js) complète les index uniques.
+
+### Requêtes réellement utilisées
+
+[ArticleRepositoryImpl](../../backend/src/main/java/com/newsflow/repository/ArticleRepositoryImpl.java) associe les critères publics au statut PUBLISHED. Le texte utilise le langage french, le filtre de rubrique un ObjectId et celui de tag son slug. Sans tri explicite, une recherche textuelle utilise le score. Le dépôt exécute séparément le comptage et la lecture avec Pageable. Le décalage vaut page × taille, à partir de zéro. Les pages profondes coûtent davantage. Deux lectures séparées peuvent diverger sous écritures concurrentes.
+
+Exemples équivalents dans mongosh sur la base du projet. Les projections limitent le texte affiché.
+
+```javascript
+db.articles.find({status:"PUBLISHED"}, {slug:1,publishedAt:1})
+  .sort({publishedAt:-1}).skip(12).limit(12)
+db.articles.find({status:"PUBLISHED",$text:{$search:"cloud",$language:"french"}},
+  {title:1,score:{$meta:"textScore"}}).sort({score:{$meta:"textScore"}}).limit(5)
+db.articles.find({status:"PUBLISHED"}).sort({publishedAt:-1})
+  .limit(12).explain("executionStats")
+```
+
+Pour les articles similaires, le pipeline exclut la fiche courante, filtre les candidats, mesure la taille de l'intersection des slugs de tags, trie par nombre de tags communs puis date décroissante et limite la sortie. Le dépôt regroupe aussi les articles pour obtenir des effectifs et les trie par nombre décroissant. Les [exemples analytiques](queries.js) servent à explorer le corpus. Ils ne correspondent pas tous à une route REST. Comparer nReturned, totalKeysExamined et totalDocsExamined avant de proposer un nouvel index. Aucun index dédié à authorId n'a été observé. Mesurer les archives auteur avant d'en ajouter un.
