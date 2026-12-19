@@ -1,5 +1,6 @@
 package com.newsflow.service;
 
+import com.newsflow.cache.CacheService;
 import com.newsflow.dto.CategoryDto;
 import com.newsflow.dto.CategoryRequest;
 import com.newsflow.exception.ConflictException;
@@ -21,11 +22,15 @@ public class CategoryService {
     private final ArticleRepository articleRepository;
     private final ReferenceMapper referenceMapper;
 
+    private final CacheService cache;
+
     public CategoryService(
             CategoryRepository categoryRepository,
             ArticleRepository articleRepository,
-            ReferenceMapper referenceMapper
+            ReferenceMapper referenceMapper,
+            CacheService cache
     ) {
+        this.cache = cache;
         this.categoryRepository = categoryRepository;
         this.articleRepository = articleRepository;
         this.referenceMapper = referenceMapper;
@@ -59,7 +64,9 @@ public class CategoryService {
         category.setName(request.name().trim());
         category.setSlug(slug);
         category.setDescription(request.description() != null ? request.description().trim() : "");
-        return referenceMapper.toDto(categoryRepository.save(category));
+        categoryRepository.save(category);
+        cache.invalidate("category:" + slug);
+        return referenceMapper.toDto(category);
     }
 
     public CategoryDto updateCategory(String id, CategoryRequest request) {
@@ -67,6 +74,7 @@ public class CategoryService {
         Category category = categoryRepository.findById(objectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Rubrique introuvable."));
 
+        String oldSlug = category.getSlug();
         String slug = resolveSlug(request.slug(), request.name());
         categoryRepository.findBySlug(slug)
                 .filter(existing -> !existing.getId().equals(objectId))
@@ -77,7 +85,9 @@ public class CategoryService {
         category.setName(request.name().trim());
         category.setSlug(slug);
         category.setDescription(request.description() != null ? request.description().trim() : "");
-        return referenceMapper.toDto(categoryRepository.save(category));
+        categoryRepository.save(category);
+        cache.invalidate("section:" + objectId, "category:" + oldSlug, "category:" + slug);
+        return referenceMapper.toDto(category);
     }
 
     public void deleteCategory(String id) {
@@ -88,7 +98,9 @@ public class CategoryService {
         if (articleRepository.countByCategoryId(objectId) > 0) {
             throw new ConflictException("Impossible de supprimer une rubrique contenant des articles.");
         }
+        String slug = getCategoryById(id).slug();
         categoryRepository.deleteById(objectId);
+        cache.invalidate("category:" + slug, "section:" + objectId);
     }
 
     private String resolveSlug(String requestedSlug, String name) {

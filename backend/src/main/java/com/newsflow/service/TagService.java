@@ -1,5 +1,6 @@
 package com.newsflow.service;
 
+import com.newsflow.cache.CacheService;
 import com.newsflow.dto.TagDto;
 import com.newsflow.dto.TagRequest;
 import com.newsflow.exception.ConflictException;
@@ -22,11 +23,15 @@ public class TagService {
     private final ArticleRepository articleRepository;
     private final ReferenceMapper referenceMapper;
 
+    private final CacheService cache;
+
     public TagService(
             TagRepository tagRepository,
             ArticleRepository articleRepository,
-            ReferenceMapper referenceMapper
+            ReferenceMapper referenceMapper,
+            CacheService cache
     ) {
+        this.cache = cache;
         this.tagRepository = tagRepository;
         this.articleRepository = articleRepository;
         this.referenceMapper = referenceMapper;
@@ -83,6 +88,7 @@ public class TagService {
         Tag saved = tagRepository.save(tag);
         // Maintient la cohérence des sous-documents tags embarqués dans articles
         articleRepository.updateEmbeddedTag(objectId, newName, slug);
+        cache.invalidate("tag:" + objectId);
         return referenceMapper.toDto(saved);
     }
 
@@ -93,6 +99,7 @@ public class TagService {
         }
         articleRepository.removeEmbeddedTag(objectId);
         tagRepository.deleteById(objectId);
+        cache.invalidate("tag:" + objectId);
     }
 
     private String resolveSlug(String requestedSlug, String name) {

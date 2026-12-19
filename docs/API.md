@@ -87,3 +87,11 @@ Tous les endpoints `/api/admin/**` exigent un header `Authorization: Bearer <jwt
 | `GET` | `/api/admin/metrics` | Métriques **réelles** : état MongoDB & Redis (`UP/DOWN`, latence), `cacheHits`, `cacheMisses`, `cacheHitRatio`, `mongoQueries`, latences (avg, p50, p95, p99), mémoire/clés Redis, `readCacheEnabled` |
 | `POST` | `/api/admin/metrics/reset` | Réinitialise les compteurs d'observation en mémoire avant une campagne de mesure |
 | `PATCH` | `/api/admin/cache/toggle` | Active/désactive dynamiquement le cache de lecture (`{ enabled: boolean }`) pour comparer Scénario A vs B |
+
+### Mesures de la phase 6
+
+Le rôle administrateur est requis. Le GET des métriques expose `mongoStatus`, `redisStatus`, `mongoLatencyMs`, `redisLatencyMs`, `redisMemoryBytes`, `redisKeys` (base sélectionnée), `cacheHits`, `cacheMisses`, `cacheHitRatio` (pourcentage), `mongoQueries`, `readCacheEnabled` et les durées `avg`, `p50`, `p95`, `p99` en ms. La mémoire et le nombre de clés peuvent être absents en cas de panne. Les sondes incluent le coût éventuel de la première connexion.
+
+Les durées portent sur les 1 000 dernières requêtes API hors administration. Les lectures MongoDB comptent les commandes find, aggregate, count, distinct et getMore du pilote, y compris celles de l’authentification. Un accès Redis en erreur compte comme un échec de lecture. Les lectures désactivées contournent les compteurs de cache.
+
+Le PATCH accepte `{"enabled":false}` ou `{"enabled":true}` et retourne `readCacheEnabled`. Ce réglage est local au processus et revient à la configuration initiale au démarrage. Le POST de remise à zéro répond 204 et conserve les données et les clés.

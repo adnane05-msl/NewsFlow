@@ -222,6 +222,80 @@ class NewsflowIntegrationTest {
         return json.get("token").asText();
     }
 
+    @Autowired
+    private com.newsflow.cache.CacheService cache;
+    @Autowired
+    private com.newsflow.cache.MetricsService metrics;
+    @Autowired
+    private org.springframework.data.redis.core.StringRedisTemplate redis;
+
+    @Test
+    void cacheMonitoringAndInvalidation() throws Exception {
+        String auth = "Bearer " + loginAndGetToken();
+        mockMvc.perform(get("/api/admin/metrics")).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/api/admin/cache/toggle").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"enabled":true}
+                                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.readCacheEnabled").value(true));
+        try {
+            mockMvc.perform(post("/api/admin/metrics/reset").header("Authorization", auth))
+                    .andExpect(status().isNoContent());
+            String id = publishedArticle.getId().toHexString();
+            String path = "/api/articles/ia-cloud-souverain";
+            mockMvc.perform(get(path)).andExpect(status().isOk());
+            long queries = (Long) metrics.snapshot().get("mongoQueries");
+            assertTrue(queries > 0);
+            mockMvc.perform(get(path)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id));
+            assertEquals(queries, metrics.snapshot().get("mongoQueries"));
+            mockMvc.perform(get("/api/admin/metrics").header("Authorization", auth))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.cacheHits").value(1))
+                    .andExpect(jsonPath("$.cacheMisses").value(1))
+                    .andExpect(jsonPath("$.cacheHitRatio").value(50.0))
+                    .andExpect(jsonPath("$.redisStatus").value("UP"))
+                    .andExpect(jsonPath("$.mongoStatus").value("UP"));
+            for (String url : List.of("/api/homepage", "/api/articles/id/" + id,
+                    "/api/articles/category/technologie", "/api/articles/" + id + "/related")) {
+                String first = mockMvc.perform(get(url)).andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString();
+                mockMvc.perform(get(url)).andExpect(status().isOk())
+                        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(first));
+            }
+            assertEquals(5L, metrics.snapshot().get("cacheHits"));
+            mockMvc.perform(patch("/api/admin/cache/toggle").header("Authorization", auth)
+                            .contentType(MediaType.APPLICATION_JSON).content("""
+                                    {"enabled":false}
+                                    """))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get(path)).andExpect(status().isOk());
+            assertEquals(5L, metrics.snapshot().get("cacheHits"));
+            mockMvc.perform(delete("/api/admin/articles/" + id).header("Authorization", auth))
+                    .andExpect(status().isNoContent());
+            cache.setEnabled(true);
+            mockMvc.perform(get(path)).andExpect(status().isNotFound());
+            mockMvc.perform(get("/api/articles/id/" + id)).andExpect(status().isNotFound());
+            mockMvc.perform(get("/api/articles/category/technologie"))
+                    .andExpect(jsonPath("$.totalElements").value(1));
+            assertEquals(5L, metrics.snapshot().get("cacheHits"));
+        } finally {
+            cache.setEnabled(false);
+        }
+    }
+
+    @Test
+    void redisExpiresShortLivedValue() throws Exception {
+        String prefix = "newsflow:test:" + java.util.UUID.randomUUID() + ":";
+        var isolated = new com.newsflow.cache.CacheService(redis, objectMapper, metrics,
+                new com.newsflow.config.AppProperties(), prefix);
+        var type = new com.fasterxml.jackson.core.type.TypeReference<String>() {};
+        assertEquals("first", isolated.read("homepage", 1, type, () -> "first"));
+        assertTrue(redis.getExpire(prefix + "homepage", java.util.concurrent.TimeUnit.MILLISECONDS) > 0);
+        assertEquals("first", isolated.read("homepage", 1, type, () -> "cached"));
+        Thread.sleep(1200);
+        assertEquals("fresh", isolated.read("homepage", 1, type, () -> "fresh"));
+    }
+
     @Test
     void adminEditsDraftAndManagesCatalogAndComments() throws Exception {
         String auth = "Bearer " + loginAndGetToken();

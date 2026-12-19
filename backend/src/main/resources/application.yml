@@ -9,6 +9,14 @@ spring:
   application:
     name: newsflow-backend
   data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 800ms
+      connect-timeout: 1000ms
+      repositories:
+        enabled: false
     mongodb:
       uri: ${MONGO_URI}
       auto-index-creation: false

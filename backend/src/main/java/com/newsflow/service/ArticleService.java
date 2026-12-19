@@ -1,5 +1,6 @@
 package com.newsflow.service;
 
+import com.newsflow.cache.CacheService;
 import com.newsflow.dto.ArticleAdminRequest;
 import com.newsflow.dto.ArticleDetailDto;
 import com.newsflow.dto.ArticleSummaryDto;
@@ -50,6 +51,8 @@ public class ArticleService {
     private final ArticleMapper articleMapper;
     private final ReferenceMapper referenceMapper;
 
+    private final CacheService cache;
+
     public ArticleService(
             ArticleRepository articleRepository,
             AuthorRepository authorRepository,
@@ -57,8 +60,10 @@ public class ArticleService {
             TagRepository tagRepository,
             CommentRepository commentRepository,
             ArticleMapper articleMapper,
-            ReferenceMapper referenceMapper
+            ReferenceMapper referenceMapper,
+            CacheService cache
     ) {
+        this.cache = cache;
         this.articleRepository = articleRepository;
         this.authorRepository = authorRepository;
         this.categoryRepository = categoryRepository;
@@ -242,6 +247,7 @@ public class ArticleService {
         }
 
         Article saved = articleRepository.save(article);
+        cache.invalidate("category:" + category.getSlug());
         return articleMapper.toDetailDto(saved, author, category);
     }
 
@@ -250,6 +256,7 @@ public class ArticleService {
         Article article = articleRepository.findById(objectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Article introuvable."));
 
+        String oldGroup = categoryGroup(article);
         ObjectId authorId = AuthorService.parseId(request.authorId(), "auteur");
         Author author = authorRepository.findById(authorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Auteur introuvable."));
@@ -282,6 +289,7 @@ public class ArticleService {
         }
 
         Article saved = articleRepository.save(article);
+        cache.invalidate("article:" + objectId, oldGroup, "category:" + category.getSlug());
         return articleMapper.toDetailDto(saved, author, category);
     }
 
@@ -295,16 +303,24 @@ public class ArticleService {
             article.setPublishedAt(now);
         }
         article.setUpdatedAt(now);
-        return toDetailDto(articleRepository.save(article));
+        Article saved = articleRepository.save(article);
+        cache.invalidate("article:" + objectId, categoryGroup(saved));
+        return toDetailDto(saved);
     }
 
     public void deleteArticle(String id) {
         ObjectId objectId = AuthorService.parseId(id, "article");
-        if (!articleRepository.existsById(objectId)) {
-            throw new ResourceNotFoundException("Article introuvable.");
-        }
+        Article article = articleRepository.findById(objectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Article introuvable."));
+        String group = categoryGroup(article);
         commentRepository.deleteByArticleId(objectId);
         articleRepository.deleteById(objectId);
+        cache.invalidate("article:" + objectId, group);
+    }
+
+    private String categoryGroup(Article article) {
+        return categoryRepository.findById(article.getCategoryId())
+                .map(category -> "category:" + category.getSlug()).orElse(null);
     }
 
     // --- Helpers internes ---

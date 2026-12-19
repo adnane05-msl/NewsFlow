@@ -60,7 +60,8 @@ class ArticleServiceTest {
                 tagRepository,
                 commentRepository,
                 articleMapper,
-                referenceMapper
+                referenceMapper,
+                org.mockito.Mockito.mock(com.newsflow.cache.CacheService.class)
         );
     }
 
@@ -154,7 +155,7 @@ class ArticleServiceTest {
     @Test
     void deleteArticleDeletesCommentsAndArticle() {
         ObjectId id = new ObjectId();
-        when(articleRepository.existsById(id)).thenReturn(true);
+        when(articleRepository.findById(id)).thenReturn(java.util.Optional.of(new Article()));
 
         articleService.deleteArticle(id.toHexString());
 

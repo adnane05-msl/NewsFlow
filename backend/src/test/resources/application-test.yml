@@ -1,10 +1,15 @@
 spring:
   data:
+    redis:
+      database: 15
     mongodb:
       uri: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@${MONGO_HOST:localhost}:${MONGO_PORT:27018}/newsflow_test?authSource=admin
       auto-index-creation: false
 
 app:
+  cache:
+    read-enabled: false
+    prefix: "newsflow:test:${random.uuid}:"
   rate-limit:
     login-max-requests: 100
     comment-max-requests: 100

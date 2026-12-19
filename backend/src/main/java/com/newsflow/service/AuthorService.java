@@ -1,5 +1,6 @@
 package com.newsflow.service;
 
+import com.newsflow.cache.CacheService;
 import com.newsflow.dto.AuthorDto;
 import com.newsflow.dto.AuthorRequest;
 import com.newsflow.dto.PagedResponse;
@@ -22,11 +23,15 @@ public class AuthorService {
     private final ArticleRepository articleRepository;
     private final ReferenceMapper referenceMapper;
 
+    private final CacheService cache;
+
     public AuthorService(
             AuthorRepository authorRepository,
             ArticleRepository articleRepository,
-            ReferenceMapper referenceMapper
+            ReferenceMapper referenceMapper,
+            CacheService cache
     ) {
+        this.cache = cache;
         this.authorRepository = authorRepository;
         this.articleRepository = articleRepository;
         this.referenceMapper = referenceMapper;
@@ -79,7 +84,9 @@ public class AuthorService {
         if (request.avatar() != null && !request.avatar().isBlank()) {
             author.setAvatar(request.avatar().trim());
         }
-        return referenceMapper.toDto(authorRepository.save(author));
+        authorRepository.save(author);
+        cache.invalidate("author:" + objectId);
+        return referenceMapper.toDto(author);
     }
 
     public void deleteAuthor(String id) {

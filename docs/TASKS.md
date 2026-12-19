@@ -38,11 +38,11 @@ Légende : `[ ]` À faire · `[/]` En cours · `[x]` Terminé
 - [x] Contrôler les tris par date et pertinence, la pagination et les routes publiques et administratives. Validation de phase 5 sur `newsflow_test` avec 25 tests réussis dont 7 scénarios d’intégration. Démarrage, Swagger UI et OpenAPI vérifiés.
 
 ## Phase 6 : Intégration du cache Redis & Résilience
-- [ ] Configurer `RedisTemplate` / Lettuce (sérialisation JSON Jackson, timeouts courts).
-- [ ] Implémenter le pattern *Cache-Aside* (`article`, `homepage`, `category`, `related`) avec switch `app.cache.read-enabled`.
-- [ ] Implémenter l'invalidation ciblée sans `KEYS`/`FLUSHALL` lors des mutations admin.
-- [ ] Implémenter la collecte réelle des métriques (`MetricsService` + `/api/admin/metrics`).
-- [ ] Tester la résilience (arrêt de Redis -> bascule transparente vers MongoDB).
+- [x] Configurer `RedisTemplate` / Lettuce (sérialisation JSON Jackson, timeouts courts).
+- [x] Implémenter le pattern *Cache-Aside* (`article`, `homepage`, `category`, `related`) avec switch `app.cache.read-enabled`.
+- [x] Implémenter l'invalidation ciblée sans `KEYS`/`FLUSHALL` lors des mutations admin.
+- [x] Implémenter la collecte réelle des métriques (`MetricsService` + `/api/admin/metrics`).
+- [x] Tester la résilience (port Redis volontairement indisponible -> bascule transparente vers MongoDB).
 
 ## Phase 7 : Compteurs de vues et classements horaires
 - [ ] Implémenter `INCR newsflow:views:total:{id}` + réhydratation depuis `article.viewCount` si absent.

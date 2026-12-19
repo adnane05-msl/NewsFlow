@@ -32,7 +32,7 @@ class TagServiceTest {
 
     @BeforeEach
     void setUp() {
-        tagService = new TagService(tagRepository, articleRepository, new ReferenceMapper());
+        tagService = new TagService(tagRepository, articleRepository, new ReferenceMapper(), org.mockito.Mockito.mock(com.newsflow.cache.CacheService.class));
     }
 
     @Test
