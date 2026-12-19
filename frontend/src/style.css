@@ -91,13 +91,6 @@ footer {
   color: #659aff;
   font-style: italic;
 }
-.mast time {
-  font-size: 13px;
-  color: #cbd5e1;
-  border-left: 1px solid #475569;
-  padding: 4px 0 4px 22px;
-  text-transform: capitalize;
-}
 .tools,
 .tools a,
 .tools form,
@@ -616,9 +609,6 @@ footer a:hover,
   }
   .ranking {
     padding: 18px;
-  }
-  .mast time {
-    display: none;
   }
   .ranking h2 {
     font-size: 18px;

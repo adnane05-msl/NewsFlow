@@ -72,14 +72,6 @@ function App() {
               {menu ? <X /> : <Menu />}
             </button>
             <Brand />
-            <time>
-              {new Date().toLocaleDateString("fr-FR", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </time>
             <div className="tools">
               <Link to="/trending">
                 <TrendingUp size={17} />
@@ -177,10 +169,8 @@ function App() {
         <div className="wrap">
           <Brand />
           <div className="flex flex-wrap gap-5 my-6">{links}</div>
-          <div className="flex flex-wrap gap-5 border-t border-slate-700 pt-5">
-            <span className="mr-auto">
-              NewsFlow · Projet universitaire NoSQL
-            </span>
+          <div className="flex flex-wrap gap-x-5 gap-y-3 border-t border-slate-700 pt-5">
+            <span className="mr-auto">NewsFlow</span>
             <Link to="/articles">Toutes les actualités</Link>
             <Link to="/trending">Populaires</Link>
             <a href="http://localhost:8080/swagger-ui.html">API Swagger</a>
