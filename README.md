@@ -137,3 +137,31 @@ Spring Data Redis utilise Lettuce et les variables `REDIS_HOST`, `REDIS_PORT`, `
 Les tests Maven nécessitent MongoDB Docker sur 27018 et Redis sur 6379. Ils utilisent `newsflow_test` et la base logique Redis 15 avec un préfixe aléatoire et des expirations. Les tests d’intégration réinitialisent exclusivement la base MongoDB de test.
 
 Voir [les routes de monitoring](docs/API.md) et [les clés, mesures et limites](database/redis/README.md). Les vues par slug sont comptées par défaut. Pour consulter sans incrément, ajouter `?trackView=false`. Le [classement horaire](http://localhost:8080/api/trending/hourly) utilise l’heure UTC. La synchronisation planifiée vers MongoDB s’exécute toutes les cinq minutes (`APP_VIEWS_SYNC_MS=300000`).
+
+## Espace visiteur (phase 8)
+
+Démarrer Spring Boot sur le port 8080 avec MongoDB Docker et Redis, puis ouvrir un autre terminal à la racine du projet.
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Ouvrir [NewsFlow](http://localhost:5173). Si Vite écoute sur IPv6 et que le navigateur ne résout pas localhost, utiliser [la boucle locale IPv6](http://[::1]:5173). Le proxy Vite relaie les requêtes `/api` vers 127.0.0.1:8080. En production, servir `frontend/dist` avec reprise des routes sur index.html et un proxy /api ou fournir une URL publique `VITE_API_BASE_URL` avant compilation. Aucune variable privée du backend ne doit être copiée dans ce dossier.
+
+Les pages visiteur sont `/`, `/articles`, `/article/:slug`, `/search`, `/category/:slug`, `/tag/:slug`, `/author/:id` et `/trending`. Le détail demande une vue à l’ouverture, indépendamment des rendus de thème et des commentaires. Pour prévisualiser, ajouter `?trackView=false`. Le classement se rafraîchit toutes les minutes lorsque la page est visible.
+
+Les SVG de couverture référencés par le corpus ne sont pas fournis. Les [illustrations locales](frontend/IMAGES.md) sont associées aux rubriques. Les polices Inter et Merriweather sont servies localement.
+
+### Validation dans frontend
+
+```powershell
+npm run typecheck
+npm run lint
+npm run build
+npx playwright install firefox webkit
+node tests/visitor.mjs
+```
+
+Le test de lecture nécessite Chrome et Edge installés, les deux serveurs actifs et le corpus NewsFlow. Pour tester la boucle IPv6 directement, définir `$env:NEWSFLOW_URL = 'http://[::1]:5173'` dans le terminal de test. WebKit sur Windows ne couvre pas toutes les spécificités de Safari.

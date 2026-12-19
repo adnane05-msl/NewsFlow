@@ -38,5 +38,7 @@ public interface ArticleRepository extends MongoRepository<Article, ObjectId>, A
 
     long countByCategoryId(ObjectId categoryId);
 
+    Page<Article> findByStatusAndAuthorIdOrderByPublishedAtDesc(ArticleStatus status, ObjectId authorId, Pageable pageable);
+
     long countByAuthorId(ObjectId authorId);
 }

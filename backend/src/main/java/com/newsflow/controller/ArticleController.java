@@ -58,6 +58,16 @@ public class ArticleController {
         return current(articleService.searchPublishedArticles(q, category, tag, page, size, sort));
     }
 
+    @GetMapping("/author/{id}")
+    @Operation(summary = "Lister les articles publiés d’un auteur")
+    public PagedResponse<ArticleSummaryDto> byAuthor(
+            @PathVariable String id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size
+    ) {
+        return current(articleService.getPublishedByAuthor(id, page, size));
+    }
+
     @GetMapping("/category/{slug}")
     @Operation(summary = "Lister les articles publiés d'une rubrique")
     public PagedResponse<ArticleSummaryDto> byCategory(

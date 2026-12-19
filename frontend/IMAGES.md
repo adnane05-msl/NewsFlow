@@ -1,0 +1,27 @@
+# Illustrations de rubrique
+
+Photos Unsplash stockées localement pour illustrer les thèmes. Elles ne documentent pas les événements décrits.
+
+- [education-sciences-1.jpg](https://images.unsplash.com/photo-1523580494863-6f3031224c94)
+- [education-sciences-2.jpg](https://images.unsplash.com/photo-1532187863486-abf9dbad1b69)
+- [education-sciences-3.jpg](https://images.unsplash.com/photo-1509062522246-3755977927d7)
+- [international-1.jpg](https://images.unsplash.com/photo-1521295121783-8a321d551ad2)
+- [international-2.jpg](https://images.unsplash.com/photo-1578575437130-527eed3abbec)
+- [economie-finance-1.jpg](https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3)
+- [economie-finance-2.jpg](https://images.unsplash.com/photo-1486406146926-c627a92ad1ab)
+- [economie-finance-3.jpg](https://images.unsplash.com/photo-1460925895917-afdab827c52f)
+- [sante-1.jpg](https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d)
+- [sante-2.jpg](https://images.unsplash.com/photo-1576091160399-112ba8d25d1d)
+- [societe-1.jpg](https://images.unsplash.com/photo-1519501025264-65ba15a82390)
+- [societe-2.jpg](https://images.unsplash.com/photo-1477959858617-67f85cf4f1df)
+- [societe-3.jpg](https://images.unsplash.com/photo-1488459716781-31db52582fe9)
+- [culture-medias-1.jpg](https://images.unsplash.com/photo-1507842217343-583bb7270b66)
+- [culture-medias-2.jpg](https://images.unsplash.com/photo-1514525253161-7a46d19cd819)
+- [maroc-politique-1.jpg](https://images.unsplash.com/photo-1489749798305-4fea3ae63d43)
+- [maroc-politique-2.jpg](https://images.unsplash.com/photo-1539020140153-e479b8c22e70)
+- [tech-innovation-1.jpg](https://images.unsplash.com/photo-1518770660439-4636190af475)
+- [tech-innovation-2.jpg](https://images.unsplash.com/photo-1550751827-4bd374c3f58b)
+- [sport-1.jpg](https://images.unsplash.com/photo-1574629810360-7efbbe195018)
+- [sport-2.jpg](https://images.unsplash.com/photo-1461896836934-ffe607ba8211)
+- [environnement-energie-1.jpg](https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05)
+- [environnement-energie-2.jpg](https://images.unsplash.com/photo-1466611653911-95081537e5b7)

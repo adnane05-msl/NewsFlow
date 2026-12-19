@@ -427,6 +427,16 @@ class NewsflowIntegrationTest {
     }
 
     @Test
+    void authorArchiveExcludesDraftsAndPaginates() throws Exception {
+        mockMvc.perform(get("/api/articles/author/" + author.getId()).param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content[0].slug").value("ia-cloud-souverain"));
+        mockMvc.perform(get("/api/articles/author/" + new ObjectId())).andExpect(status().isNotFound());
+    }
+
+    @Test
     void publicationSortAppliesBeforePagination() throws Exception {
         mockMvc.perform(get("/api/articles").param("size", "1"))
                 .andExpect(status().isOk())

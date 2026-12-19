@@ -33,6 +33,8 @@ Documentation interactive Swagger / OpenAPI : `http://localhost:8080/swagger-ui.
 | `GET` | `/api/articles` | Liste paginée des articles publiés (`page`, `size`, `sort=publishedAt,desc`) | Non (ou page 0) |
 | `GET` | `/api/articles/{slug}` | Détail complet d'un article publié + incrémente `INCR` et `ZINCRBY` (paramètre optionnel `trackView=true`) | `newsflow:article:slug:{slug}` (TTL 600s) |
 | `GET` | `/api/articles/id/{id}` | Récupération d'un article publié par ObjectId | `newsflow:article:id:{id}` (TTL 600s) |
+| `GET` | `/api/articles/author/{id}` | Articles publiés de l’auteur, par date décroissante, pagination standard. Identifiant invalide 400, auteur absent 404. | Non |
+| `GET` | `/api/authors/{id}` | Profil public de l’auteur | Non |
 | `GET` | `/api/articles/category/{slug}` | Articles publiés d'une rubrique (`page`, `size`) | `newsflow:category:{slug}:page:{page}:size:{size}` (TTL 120s) |
 | `GET` | `/api/articles/tag/{slug}` | Articles publiés associés à un tag (`page`, `size`) | Non (ou TTL court) |
 | `GET` | `/api/articles/search` | Recherche plein texte (`q`, `category`, `tag`, `page`, `size`, `sort`) via index `$text` MongoDB | Non |

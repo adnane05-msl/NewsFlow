@@ -146,6 +146,15 @@ public class ArticleService {
         return toDetailDto(article);
     }
 
+    public PagedResponse<ArticleSummaryDto> getPublishedByAuthor(String id, int page, int size) {
+        ObjectId authorId = AuthorService.parseId(id, "auteur");
+        if (!authorRepository.existsById(authorId)) {
+            throw new ResourceNotFoundException("Auteur introuvable.");
+        }
+        return toSummaryPagedResponse(articleRepository.findByStatusAndAuthorIdOrderByPublishedAtDesc(
+                ArticleStatus.PUBLISHED, authorId, PageRequest.of(Math.max(0, page), clampSize(size))));
+    }
+
     public PagedResponse<ArticleSummaryDto> getPublishedByCategorySlug(String categorySlug, int page, int size) {
         Category category = categoryRepository.findBySlug(categorySlug)
                 .orElseThrow(() -> new ResourceNotFoundException("Rubrique introuvable : " + categorySlug));

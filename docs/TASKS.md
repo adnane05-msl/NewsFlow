@@ -52,10 +52,12 @@ Légende : `[ ]` À faire · `[/]` En cours · `[x]` Terminé
 - [x] Vérifier 32 tests Maven et 40 consultations HTTP concurrentes sur données isolées, la reprise après échec et le mode sans Redis.
 
 ## Phase 8 : Développement du Frontend Visiteur & Design System
-- [ ] Initialiser React + Vite + TypeScript + Tailwind CSS + Lucide + React Router + Axios.
-- [ ] Construire le Design System (typographies `Inter`/`Merriweather`, palette, dark mode, skeletons, fallback images).
-- [ ] Implémenter les pages publiques : Accueil, Détail article, Rubrique, Tag, Recherche, Populaires.
-- [ ] Vérifier la responsivité mobile/tablette/desktop et le build TypeScript/Vite.
+- [x] Initialiser React + Vite + TypeScript + Tailwind CSS + Lucide + React Router + Axios.
+- [x] Construire le Design System (typographies `Inter`/`Merriweather`, palette, dark mode, skeletons, fallback images).
+- [x] Implémenter les pages publiques : Accueil, Détail article, Rubrique, Tag, Recherche, Populaires.
+- [x] Vérifier la responsivité mobile/tablette/desktop et le build TypeScript/Vite.
+- [x] Ajouter les archives par auteur et la route paginée des publications.
+- [x] Valider le parcours visiteur dans Chrome, Edge, Firefox et WebKit sur Windows. Safari natif reste à vérifier sur appareil Apple.
 
 ## Phase 9 : Développement de l'Espace Administrateur & Monitoring
 - [ ] Implémenter l'authentification admin (`/admin/login`) et le layout sidebar.
