@@ -201,6 +201,11 @@ class NewsflowIntegrationTest {
 
     @AfterEach
     void tearDownDatabase() {
+        views.sync();
+        redis.unlink(views.hourlyKey(Instant.now()));
+        for (Article a : java.util.Arrays.asList(publishedArticle, relatedArticle, draftArticle)) {
+            if (a != null && a.getId() != null) redis.unlink(views.totalKey(a.getId().toHexString()));
+        }
         assertEquals("newsflow_test", mongoTemplate.getDb().getName());
         mongoTemplate.getDb().drop();
     }
@@ -228,6 +233,71 @@ class NewsflowIntegrationTest {
     private com.newsflow.cache.MetricsService metrics;
     @Autowired
     private org.springframework.data.redis.core.StringRedisTemplate redis;
+
+    @Autowired
+    private com.newsflow.cache.ViewCounterService views;
+
+    @Test
+    void concurrentViewsAndRanking() throws Exception {
+        String path = "/api/articles/ia-cloud-souverain";
+        String id = publishedArticle.getId().toHexString();
+        mockMvc.perform(get(path).param("trackView", "false")).andExpect(jsonPath("$.viewCount").value(150));
+        assertTrue(views.scores(Instant.now(), 0).isEmpty());
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(8)) {
+            var calls = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < 32; i++) {
+                calls.add(pool.submit(() -> mockMvc.perform(get(path)).andExpect(status().isOk())));
+            }
+            for (var call : calls) call.get();
+        }
+        mockMvc.perform(get("/api/articles/migration-cloud-bonnes-pratiques")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/articles/id/" + id)).andExpect(jsonPath("$.viewCount").value(182));
+        mockMvc.perform(get("/api/trending/hourly")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].article.id").value(id))
+                .andExpect(jsonPath("$.items[0].hourlyViews").value(32))
+                .andExpect(jsonPath("$.items[0].totalViews").value(182))
+                .andExpect(jsonPath("$.items[1].rank").value(2));
+        String key = views.hourlyKey(Instant.now());
+        long ttl = redis.getExpire(key);
+        assertTrue(ttl > 172600 && ttl <= 172800);
+        assertEquals(-1L, redis.getExpire(views.totalKey(id)));
+        redis.expire(key, java.time.Duration.ofMillis(100));
+        Thread.sleep(250);
+        assertTrue(views.scores(Instant.now(), 0).isEmpty());
+        views.sync();
+        views.sync();
+        assertEquals(182, mongoTemplate.findById(publishedArticle.getId(), Article.class).getViewCount());
+        assertTrue(redis.opsForSet().members(views.dirtyKey()).isEmpty());
+        redis.unlink(views.totalKey(id));
+        mockMvc.perform(get(path)).andExpect(jsonPath("$.viewCount").value(183));
+    }
+
+    @Test
+    void failedBatchAndConcurrentIncrementAreRetried() throws Exception {
+        String path = "/api/articles/ia-cloud-souverain";
+        String id = publishedArticle.getId().toHexString();
+        mockMvc.perform(get(path)).andExpect(status().isOk());
+        var mongo = org.mockito.Mockito.mock(MongoTemplate.class);
+        var failing = new com.newsflow.cache.ViewCounterService(redis, mongo,
+                views.dirtyKey().replace("views:dirty", ""));
+        var mode = org.springframework.data.mongodb.core.BulkOperations.BulkMode.UNORDERED;
+        var bulk = org.mockito.Mockito.spy(mongoTemplate.bulkOps(mode, Article.class));
+        org.mockito.Mockito.when(mongo.bulkOps(mode, Article.class))
+                .thenThrow(new IllegalStateException("offline")).thenReturn(bulk);
+        failing.sync();
+        assertTrue(redis.opsForSet().isMember(views.dirtyKey(), id));
+        org.mockito.Mockito.doAnswer(call -> {
+            Object written = call.callRealMethod();
+            mockMvc.perform(get(path)).andExpect(status().isOk());
+            return written;
+        }).when(bulk).execute();
+        failing.sync();
+        assertEquals(151, mongoTemplate.findById(publishedArticle.getId(), Article.class).getViewCount());
+        assertTrue(redis.opsForSet().isMember(views.dirtyKey(), id));
+        views.sync();
+        assertEquals(152, mongoTemplate.findById(publishedArticle.getId(), Article.class).getViewCount());
+        assertTrue(redis.opsForSet().members(views.dirtyKey()).isEmpty());
+    }
 
     @Test
     void cacheMonitoringAndInvalidation() throws Exception {

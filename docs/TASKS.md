@@ -45,10 +45,11 @@ Légende : `[ ]` À faire · `[/]` En cours · `[x]` Terminé
 - [x] Tester la résilience (port Redis volontairement indisponible -> bascule transparente vers MongoDB).
 
 ## Phase 7 : Compteurs de vues et classements horaires
-- [ ] Implémenter `INCR newsflow:views:total:{id}` + réhydratation depuis `article.viewCount` si absent.
-- [ ] Implémenter `ZINCRBY newsflow:trending:{yyyyMMddHH}` (UTC) avec TTL 48h et `GET /api/trending/hourly` (`ZRANGE ... REV WITHSCORES`).
-- [ ] Implémenter le job `@Scheduled` de synchronisation périodique vers MongoDB.
-- [ ] Ajouter les tests automatisés de validation du cache, TTL, invalidation et classement.
+- [x] Implémenter `INCR newsflow:views:total:{id}` + réhydratation depuis `article.viewCount` si absent.
+- [x] Implémenter `ZINCRBY newsflow:trending:{yyyyMMddHH}` (UTC) avec TTL 48h et `GET /api/trending/hourly` (`ZRANGE ... REV WITHSCORES`).
+- [x] Implémenter le job `@Scheduled` de synchronisation périodique vers MongoDB.
+- [x] Ajouter les tests automatisés de validation du cache, TTL, invalidation et classement.
+- [x] Vérifier 32 tests Maven et 40 consultations HTTP concurrentes sur données isolées, la reprise après échec et le mode sans Redis.
 
 ## Phase 8 : Développement du Frontend Visiteur & Design System
 - [ ] Initialiser React + Vite + TypeScript + Tailwind CSS + Lucide + React Router + Axios.

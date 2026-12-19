@@ -95,3 +95,9 @@ Le rôle administrateur est requis. Le GET des métriques expose `mongoStatus`, 
 Les durées portent sur les 1 000 dernières requêtes API hors administration. Les lectures MongoDB comptent les commandes find, aggregate, count, distinct et getMore du pilote, y compris celles de l’authentification. Un accès Redis en erreur compte comme un échec de lecture. Les lectures désactivées contournent les compteurs de cache.
 
 Le PATCH accepte `{"enabled":false}` ou `{"enabled":true}` et retourne `readCacheEnabled`. Ce réglage est local au processus et revient à la configuration initiale au démarrage. Le POST de remise à zéro répond 204 et conserve les données et les clés.
+
+### Consultation et classement (phase 7)
+
+Seul un GET réussi par slug compte une vue par défaut. Utiliser `?trackView=false` pour une prévisualisation. La route par identifiant et les listes ne comptent aucune vue. Le paramètre de cache de lecture ne désactive pas le comptage.
+
+`GET /api/trending/hourly` est public. `hourUtc` est le début de l’heure civile au format ISO 8601 UTC. Les rangs commencent à 1. La réponse contient au plus dix articles encore publiés, par score horaire décroissant. À égalité, Redis départage par identifiant en ordre lexicographique inverse. En cas de panne Redis ou en début d’heure sans vue, `items` est vide. Les détails restent consultables avec le dernier total disponible, sans rejouer les incréments incertains.

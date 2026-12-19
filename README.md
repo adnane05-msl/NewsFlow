@@ -136,4 +136,4 @@ Spring Data Redis utilise Lettuce et les variables `REDIS_HOST`, `REDIS_PORT`, `
 
 Les tests Maven nécessitent MongoDB Docker sur 27018 et Redis sur 6379. Ils utilisent `newsflow_test` et la base logique Redis 15 avec un préfixe aléatoire et des expirations. Les tests d’intégration réinitialisent exclusivement la base MongoDB de test.
 
-Voir [les routes de monitoring](docs/API.md) et [les clés, mesures et limites](database/redis/README.md). Les compteurs de vues et les classements restent prévus pour la phase 7.
+Voir [les routes de monitoring](docs/API.md) et [les clés, mesures et limites](database/redis/README.md). Les vues par slug sont comptées par défaut. Pour consulter sans incrément, ajouter `?trackView=false`. Le [classement horaire](http://localhost:8080/api/trending/hourly) utilise l’heure UTC. La synchronisation planifiée vers MongoDB s’exécute toutes les cinq minutes (`APP_VIEWS_SYNC_MS=300000`).

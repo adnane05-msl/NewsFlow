@@ -23,4 +23,8 @@ public record ArticleDetailDto(
         Instant publishedAt,
         Instant updatedAt
 ) {
+    public ArticleDetailDto withViews(long views) {
+        return new ArticleDetailDto(id, title, slug, summary, content, coverImage, author, category,
+                 tags, status, featured, breaking, views, createdAt, publishedAt, updatedAt);
+    }
 }

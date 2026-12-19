@@ -1,6 +1,7 @@
 package com.newsflow.controller;
 
 import com.newsflow.cache.CacheService;
+import com.newsflow.cache.ViewCounterService;
 import com.newsflow.config.AppProperties;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.newsflow.dto.ArticleDetailDto;
@@ -22,11 +23,13 @@ import java.util.List;
 @Tag(name = "Articles", description = "Consultation publique des articles publiés")
 public class ArticleController {
 
+    private final ViewCounterService views;
     private final CacheService cache;
     private final AppProperties.Cache ttl;
     private final ArticleService articleService;
 
-    public ArticleController(ArticleService articleService, CacheService cache, AppProperties props) {
+    public ArticleController(ArticleService articleService, CacheService cache, AppProperties props, ViewCounterService views) {
+        this.views = views;
         this.cache = cache;
         this.ttl = props.getCache();
         this.articleService = articleService;
@@ -39,7 +42,7 @@ public class ArticleController {
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(defaultValue = "publishedAt,desc") String sort
     ) {
-        return articleService.getPublishedArticles(page, size, sort);
+        return current(articleService.getPublishedArticles(page, size, sort));
     }
 
     @GetMapping("/search")
@@ -52,7 +55,7 @@ public class ArticleController {
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(required = false) String sort
     ) {
-        return articleService.searchPublishedArticles(q, category, tag, page, size, sort);
+        return current(articleService.searchPublishedArticles(q, category, tag, page, size, sort));
     }
 
     @GetMapping("/category/{slug}")
@@ -62,9 +65,10 @@ public class ArticleController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size
     ) {
-        return cache.read("category:" + slug + ":page:" + Math.max(page, 0)
+        PagedResponse<ArticleSummaryDto> data = cache.read("category:" + slug + ":page:" + Math.max(page, 0)
                         + ":size:" + Math.min(50, Math.max(1, size)), ttl.getTtlCategory(),
                 new TypeReference<>() {}, () -> articleService.getPublishedByCategorySlug(slug, page, size));
+        return current(data);
     }
 
     @GetMapping("/tag/{slug}")
@@ -74,27 +78,36 @@ public class ArticleController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size
     ) {
-        return articleService.getPublishedByTagSlug(slug, page, size);
+        return current(articleService.getPublishedByTagSlug(slug, page, size));
     }
 
     @GetMapping("/id/{id}")
     @Operation(summary = "Consulter un article publié par son identifiant ObjectId")
     public ArticleDetailDto getById(@PathVariable String id) {
-        return cache.read("article:id:" + id.toLowerCase(java.util.Locale.ROOT), ttl.getTtlArticle(),
+        ArticleDetailDto article = cache.read("article:id:" + id.toLowerCase(java.util.Locale.ROOT), ttl.getTtlArticle(),
                 new TypeReference<>() {}, () -> articleService.getPublishedArticleById(id));
+        return views.detail(article, false);
     }
 
     @GetMapping("/{slug}")
     @Operation(summary = "Consulter un article publié par son slug")
-    public ArticleDetailDto getBySlug(@PathVariable String slug) {
-        return cache.read("article:slug:" + slug, ttl.getTtlArticle(),
+    public ArticleDetailDto getBySlug(@PathVariable String slug,
+                                      @RequestParam(defaultValue = "true") boolean trackView) {
+        ArticleDetailDto article = cache.read("article:slug:" + slug, ttl.getTtlArticle(),
                 new TypeReference<>() {}, () -> articleService.getPublishedArticleBySlug(slug));
+        return views.detail(article, trackView);
     }
 
     @GetMapping("/{id}/related")
     @Operation(summary = "Récupérer les articles liés selon les tags communs")
     public List<ArticleSummaryDto> related(@PathVariable String id) {
-        return cache.read("related:" + id.toLowerCase(java.util.Locale.ROOT), ttl.getTtlRelated(),
+        List<ArticleSummaryDto> related = cache.read("related:" + id.toLowerCase(java.util.Locale.ROOT), ttl.getTtlRelated(),
                 new TypeReference<>() {}, () -> articleService.getRelatedArticles(id));
+        return views.refresh(related);
+    }
+
+    private PagedResponse<ArticleSummaryDto> current(PagedResponse<ArticleSummaryDto> data) {
+        return new PagedResponse<>(views.refresh(data.content()), data.page(), data.size(),
+                data.totalElements(), data.totalPages(), data.last());
     }
 }

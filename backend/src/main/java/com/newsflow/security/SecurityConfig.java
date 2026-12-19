@@ -72,6 +72,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET,
                                 "/api/homepage",
+                                "/api/trending/hourly",
                                 "/api/articles/**",
                                 "/api/categories/**",
                                 "/api/tags/**",

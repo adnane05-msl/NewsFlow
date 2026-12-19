@@ -389,6 +389,16 @@ public class ArticleService {
         );
     }
 
+    public List<ArticleSummaryDto> publishedByIds(java.util.Set<String> ids) {
+        Map<String, Article> published = new HashMap<>();
+        articleRepository.findAllById(ids.stream().map(ObjectId::new).toList()).forEach(article -> {
+            if (article.getStatus() == ArticleStatus.PUBLISHED) {
+                published.put(article.getId().toHexString(), article);
+            }
+        });
+        return mapSummariesBatch(ids.stream().map(published::get).filter(java.util.Objects::nonNull).toList());
+    }
+
     private List<ArticleSummaryDto> mapSummariesBatch(List<Article> articles) {
         if (articles.isEmpty()) {
             return List.of();
