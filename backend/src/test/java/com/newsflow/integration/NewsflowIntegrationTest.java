@@ -1,7 +1,7 @@
 package com.newsflow.integration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.newsflow.model.Admin;
 import com.newsflow.model.Article;
 import com.newsflow.model.ArticleStatus;
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -372,7 +372,7 @@ class NewsflowIntegrationTest {
         String prefix = "newsflow:test:" + java.util.UUID.randomUUID() + ":";
         var isolated = new com.newsflow.cache.CacheService(redis, objectMapper, metrics,
                 new com.newsflow.config.AppProperties(), prefix);
-        var type = new com.fasterxml.jackson.core.type.TypeReference<String>() {};
+        var type = new tools.jackson.core.type.TypeReference<String>() {};
         assertEquals("first", isolated.read("homepage", 1, type, () -> "first"));
         assertTrue(redis.getExpire(prefix + "homepage", java.util.concurrent.TimeUnit.MILLISECONDS) > 0);
         assertEquals("first", isolated.read("homepage", 1, type, () -> "cached"));

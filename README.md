@@ -2,7 +2,7 @@
 
 Plateforme d'actualité en français avec un site de lecture, une rédaction administrée et un tableau de bord technique. Le corpus universitaire comprend 50 000 articles et 100 000 commentaires générés.
 
-[Démo en 13 minutes](DEMO.md) · [Architecture](docs/ARCHITECTURE.md) · [Performances](docs/PERFORMANCES.md) · [Audit final](docs/AUDIT.md)
+[Démo en 13 minutes](DEMO.md) · [Architecture](docs/ARCHITECTURE.md) · [Performances](docs/PERFORMANCES.md) · [Audit final](docs/AUDIT.md) · [Mise à niveau de sécurité](docs/SECURITE.md)
 
 ## Problématique et objectifs
 
@@ -16,7 +16,7 @@ Comment servir des fiches souvent consultées, calculer les tendances et préser
 
 ```mermaid
 flowchart LR
-  UI["React 19 · TypeScript · Vite 6 · Tailwind CSS"] -->|HTTP /api| API["Spring Boot 3.4.5 · Java 21"]
+  UI["React 19 · TypeScript · Vite 6 · Tailwind CSS"] -->|HTTP /api| API["Spring Boot 4.1.4 · Java 21"]
   API -->|Documents et index| DB["MongoDB 7 · 27018"]
   API -->|Cache, vues et tendances| R["Redis 7.4 · 6379"]
   API -->|Synchronisation périodique| DB

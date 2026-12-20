@@ -17,7 +17,7 @@ def start(port,uri,**args):
  base='http://127.0.0.1:'+str(port)
  token=None
  with socket.socket() as sock:sock.bind(('127.0.0.1',port))
- proc=sp.Popen(['java','-Xmx640m','-cp',cp,'com.newsflow.NewsflowBackendApplication','--server.port='+str(port)],cwd='backend',env=dict(os.environ,SPRING_DATA_MONGODB_URI=uri,**args),stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
+ proc=sp.Popen(['java','-Xmx640m','-cp',cp,'com.newsflow.NewsflowBackendApplication','--server.port='+str(port)],cwd='backend',env=dict(os.environ,SPRING_MONGODB_URI=uri,**args),stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
  print('pid',proc.pid)
  for i in range(120):
   if proc.poll()!=None:raise RuntimeError('startup failed')

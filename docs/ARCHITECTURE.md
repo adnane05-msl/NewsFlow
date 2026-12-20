@@ -18,7 +18,7 @@ flowchart TB
         K6[Tests de charge<br/>Docker grafana/k6]
     end
 
-    subgraph Backend["Backend Spring Boot 3 (Java 21 LTS)"]
+    subgraph Backend["Backend Spring Boot 4 (Java 21 LTS)"]
         SEC[Spring Security + JWT Filter<br/>+ Rate Limiter]
         CTRL[REST Controllers + OpenAPI]
         SVC[Services Métier<br/>Article, Category, Tag, Comment, Auth]
@@ -164,9 +164,9 @@ Lorsqu'un administrateur crée, modifie ou supprime un article :
 
 | Couche | Technologie | Version cible | Justification |
 | :--- | :--- | :--- | :--- |
-| **Backend** | Java + Spring Boot | Java 21 LTS / Spring Boot 3.4.x | Stabilité LTS, support natif Spring Data MongoDB & Redis, Maven Wrapper. |
-| **Sécurité** | Spring Security + JJWT | 0.12.x | Authentification stateless JWT pour `/api/admin/**`, BCrypt. |
-| **Documentation API** | springdoc-openapi | 2.8.x | Génération automatique Swagger UI (`/swagger-ui.html`). |
+| **Backend** | Java + Spring Boot | Java 21 LTS / Spring Boot 4.1.4 | Stabilité LTS, support natif Spring Data MongoDB & Redis, Maven Wrapper. |
+| **Sécurité** | Spring Security + JJWT | 0.13.0 | Authentification stateless JWT pour `/api/admin/**`, BCrypt. |
+| **Documentation API** | springdoc-openapi | 3.1.1 | Génération automatique Swagger UI (`/swagger-ui.html`). |
 | **Base NoSQL** | MongoDB | 7.0 (Docker) | Index `$text`, pipelines d'agrégation, modélisation flexible. |
 | **Cache / Temps réel** | Redis | 7.4 (Docker) | Cache de lecture, `INCR`, `ZSET`, TTL natifs. |
 | **Frontend** | React + TypeScript + Vite | React 19 / Vite 6 | Typage strict, build rapide, écosystème riche. |

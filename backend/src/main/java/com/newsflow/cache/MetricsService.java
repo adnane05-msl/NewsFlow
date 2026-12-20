@@ -3,7 +3,7 @@ package com.newsflow.cache;
 import com.mongodb.event.*;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
-import org.springframework.boot.autoconfigure.mongo.MongoClientSettingsBuilderCustomizer;
+import org.springframework.boot.mongodb.autoconfigure.MongoClientSettingsBuilderCustomizer;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;

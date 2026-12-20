@@ -3,7 +3,7 @@ package com.newsflow.controller;
 import com.newsflow.cache.CacheService;
 import com.newsflow.cache.ViewCounterService;
 import com.newsflow.config.AppProperties;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import com.newsflow.dto.HomepageDto;
 import com.newsflow.service.ArticleService;
 import io.swagger.v3.oas.annotations.Operation;

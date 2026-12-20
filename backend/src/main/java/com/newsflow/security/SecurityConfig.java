@@ -1,6 +1,6 @@
 package com.newsflow.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.newsflow.config.AppProperties;
 import com.newsflow.dto.ApiError;
 import jakarta.servlet.http.HttpServletResponse;

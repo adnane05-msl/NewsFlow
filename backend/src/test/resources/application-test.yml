@@ -2,9 +2,8 @@ spring:
   data:
     redis:
       database: 15
-    mongodb:
-      uri: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@${MONGO_HOST:localhost}:${MONGO_PORT:27018}/newsflow_test?authSource=admin
-      auto-index-creation: false
+  mongodb:
+    uri: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@${MONGO_HOST:localhost}:${MONGO_PORT:27018}/newsflow_test?authSource=admin
 
 app:
   cache:

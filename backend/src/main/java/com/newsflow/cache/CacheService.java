@@ -1,7 +1,7 @@
 package com.newsflow.cache;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.*;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.*;
 import com.newsflow.config.AppProperties;
 import com.newsflow.dto.*;
 import org.slf4j.*;

@@ -17,13 +17,13 @@ spring:
       connect-timeout: 1000ms
       repositories:
         enabled: false
-    mongodb:
-      uri: ${MONGO_URI}
-      auto-index-creation: false
+  mongodb:
+    uri: ${MONGO_URI}
   jackson:
+    # Preserve the REST default for omitted primitive flags (featured, breaking).
+    deserialization:
+      fail-on-null-for-primitives: false
     default-property-inclusion: non_null
-    serialization:
-      write-dates-as-timestamps: false
 
 springdoc:
   api-docs:
